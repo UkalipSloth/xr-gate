@@ -27,6 +27,10 @@
 - 임계값 "TBD" 항목은 공식 원문을 열어 확정해야 함
 - 메인 브랜치 실행 방식: 순차 반복(권장) vs 8-3 감독 병렬 호출 — 사용자 최종 확인 전
 
+## 저장소 · 다른 PC 설정
+- 비공개 저장소: https://github.com/UkalipSloth/xr-gate (브랜치 `main`)
+- 새 PC: `git clone` → 강의 PDF 따로 복사 → `.env.example`을 `.env`로 복사해 키 입력 → 작업 전 `git pull`, 작업 후 `git push`
+
 ## 폴더
 - `docs/` 설계 문서 · `src/` 수업 코드 (압축 해제본, `.env` 제외)
 - 수업 PDF와 원본 `.zip`은 저장소에 없음 → 따로 옮겨야 함
