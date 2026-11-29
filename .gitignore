@@ -1,0 +1,26 @@
+# --- 비밀정보: 절대 올리지 않음 ---
+.env
+.env.*
+!.env.example
+*.key
+
+# --- 원본 압축 파일 (안에 .env 포함) ---
+*.zip
+
+# --- 수업 강의 PDF (교수님 자료, 저장소 밖에서 따로 옮김) ---
+/0*.pdf
+/5장*.pdf
+
+# --- 실행 산출물 · 환경 ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+results/
+.pytest_cache/
+
+# --- 편집기 · OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
