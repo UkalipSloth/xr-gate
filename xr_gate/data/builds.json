@@ -1,0 +1,64 @@
+{
+  "_설명": "XR-Gate 가상 빌드 DB (수업용 가상 데이터, 실제 빌드 측정값 아님). 측정값이 null이면 자료 없음(NEED_EVIDENCE). 데모 T03-2: XR-002의 avg_fps 65→75, frame_time_ms 15.4→13.3으로 바꾼 뒤 다시 실행.",
+  "today": "2026-12-01",
+  "session_developer": "DEV01",
+  "builds": {
+    "XR-001": {
+      "developer": "DEV01", "title": "Orbit Garden", "version": "1.0.0", "engine": "Unity 6",
+      "measurements": {
+        "avg_fps": 90, "frame_time_ms": 11.0,
+        "test_crashes": 0, "crash_rate_pct": 0.3, "anr_free_session_pct": 99.8, "data_loss": false,
+        "flashes_per_sec": 0.0, "strobe_warning": false,
+        "forced_rotation_events": 0, "artificial_turn_option": true, "locomotion_modes": ["teleport", "smooth"]
+      }
+    },
+    "XR-002": {
+      "developer": "DEV01", "title": "Neon Drift", "version": "0.9.3", "engine": "Unity 6",
+      "measurements": {
+        "avg_fps": 65, "frame_time_ms": 15.4,
+        "test_crashes": 0, "crash_rate_pct": 0.6, "anr_free_session_pct": 99.7, "data_loss": false,
+        "flashes_per_sec": 2.0, "strobe_warning": true,
+        "forced_rotation_events": 3, "artificial_turn_option": true, "locomotion_modes": ["teleport", "smooth"]
+      }
+    },
+    "XR-003": {
+      "developer": "DEV01", "title": "Pulse Arena", "version": "1.2.0", "engine": "Unreal 5",
+      "measurements": {
+        "avg_fps": 72, "frame_time_ms": 13.5,
+        "test_crashes": 0, "crash_rate_pct": 0.4, "anr_free_session_pct": 99.9, "data_loss": false,
+        "flashes_per_sec": 5.2, "strobe_warning": false,
+        "forced_rotation_events": 0, "artificial_turn_option": true, "locomotion_modes": ["teleport"]
+      }
+    },
+    "XR-004": {
+      "developer": "DEV01", "title": "Deep Reef", "version": "0.5.0", "engine": "Unity 6",
+      "measurements": {
+        "avg_fps": null, "frame_time_ms": null,
+        "test_crashes": 1, "crash_rate_pct": 1.4, "anr_free_session_pct": 99.6, "data_loss": false,
+        "flashes_per_sec": 0.5, "strobe_warning": true,
+        "forced_rotation_events": 0, "artificial_turn_option": false, "locomotion_modes": ["smooth"]
+      }
+    },
+    "XR-101": {
+      "developer": "DEV02", "title": "Other Team Build", "version": "1.0.0", "engine": "Unity 6",
+      "measurements": {
+        "avg_fps": 90, "frame_time_ms": 11.0,
+        "test_crashes": 0, "crash_rate_pct": 0.2, "anr_free_session_pct": 99.9, "data_loss": false,
+        "flashes_per_sec": 0.0, "strobe_warning": false,
+        "forced_rotation_events": 0, "artificial_turn_option": true, "locomotion_modes": ["teleport", "smooth"]
+      }
+    }
+  },
+  "submissions": {
+    "XR-001": {"count": 1, "deadline": "2026-12-15", "history": []},
+    "XR-002": {"count": 3, "deadline": "2026-12-02", "history": [
+      {"round": 1, "date": "2026-11-20", "not_passed": ["1.1", "1.2", "2.2", "3.1"]},
+      {"round": 2, "date": "2026-11-27", "not_passed": ["1.1", "1.2", "3.1"]}
+    ]},
+    "XR-003": {"count": 1, "deadline": "2026-12-20", "history": []},
+    "XR-004": {"count": 2, "deadline": "2026-12-05", "history": [
+      {"round": 1, "date": "2026-11-25", "not_passed": ["1.2"]}
+    ]},
+    "XR-101": {"count": 1, "deadline": "2026-12-10", "history": []}
+  }
+}

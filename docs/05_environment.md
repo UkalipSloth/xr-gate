@@ -73,6 +73,8 @@ py -3.12 -m venv .venv
 | 11-30 | ch9_starter 원본 | `test_server.py` | **PASS**: 실제 MCP 도구 목록·조회·없는 ID·기한/배송 조건 거절·요청 접수·빈 사유 거절 / 서버 규칙 단독 시험 4건 |
 | 11-30 | ch9_starter 원본 | `test_graph.py` | **PASS 7건**: 실제 그래프의 상태 전달·승인·거절·이관 (모의 응답, 실제 API 검증 아님) |
 | — | ch9_starter 원본 | `project.py --case neutral` | 미실행 (`.env` 필요) |
+| 11-30 | **XR-Gate 서버** (2단계) | `test_server.py` | **PASS 1부**: 실제 MCP 도구 6개, 플랫폼별 판정 차이, 누락 영역, 지난 제출 대비 변화, 남은 일수, CRITICAL, 자료 없음, 오류 3종 / **PASS 2부**: 기준 경계값 10건, 서버 값 변경(T03-2 모사) |
+| 11-30 | 원본 그래프 (2단계 후) | `test_graph.py` | PASS 7건 (아직 원본 그래프. `project.py`의 실제 실행은 5단계에서 새 도구 이름에 맞춰 수정 전까지 동작하지 않음) |
 
 ## 4. 알려진 경고 (오류 아님)
 - `LangChainBetaWarning: langchain.mcp is in beta` — MCP 어댑터가 베타라는 안내다(ch9 README에 명시).

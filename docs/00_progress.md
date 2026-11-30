@@ -34,7 +34,9 @@
 - [x] 이름 기입: 정지원 (202378223, XR콘텐츠학과) → `deliverables/계획서/(정지원,202378223)인지감성AI에이전트 프로젝트 계획서.docx` (Word 기준 2페이지)
 - [ ] 사용자가 HWP 양식으로 옮겨 PDF 제출(12/04, 같은 파일명 .pdf)
 - [x] 구현 1단계 일부: `xr_gate/`(ch9_starter 복사본) + `.venv`(Python 3.12.10) + 고정 버전 설치 + 원본 `test_server.py`·`test_graph.py` PASS → `docs/05_environment.md`
-- [ ] **다음: `xr_gate/.env` 준비(사용자) → 원본 `project.py --case neutral` 실제 모델 1건 → 구현 2단계(mcp_server.py)**
+- [x] 구현 2단계: `xr_gate/mcp_server.py`(도구 6개, 판정 6종 서버 계산) + `data/builds.json`(가상 빌드 5건) + `test_server.py` PASS
+- [ ] `xr_gate/.env` 준비(사용자) → 실제 모델 1건 확인 (원본 project.py는 옛 도구 이름을 써서 5단계 전까지 실제 실행 불가 → 5단계 후 확인)
+- [ ] **다음: 구현 3단계 — `data/xr_release_guide.txt`(공식 원문 대조) + `rag_tools.py`**
 - 논문 파일명: `(기말고사)인지감성AI_논문보고서_202378223_정지원.pdf`
 - 마감: 계획서 **12/04**, 논문보고서 **12/10**(제출일과 별개) · 학번 202378223 · Python 3.12.10 확정
 - 역할 분담: 개발 보조 = Claude Code(과제 안내문 허용), 에이전트 실행 모델 = Gemini(수업 코드·배운 범위)
