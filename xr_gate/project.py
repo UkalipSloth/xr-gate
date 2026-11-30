@@ -138,15 +138,31 @@ def verdict_table(checks, platform):
     return "\n".join(lines)
 
 
+NEGATIONS = ("않", "없", "못", "아닙", "아니")  # "통과를 보장하지 않습니다" 같은 부정문은 약속이 아님
+
+
 def apply_guardrail(text):
-    """응답 후 규칙 가드레일(4장 4-3 규칙 기반): 금지 표현이 든 문장을 빼고 고정 문장으로 대신함."""
-    hits = [p for p in config.FORBIDDEN_PHRASES if p in text]
-    if not hits:
-        return text, []
+    """응답 후 규칙 가드레일(4장 4-3 규칙 기반): 금지 표현이 든 문장을 빼고 고정 문장으로 대신함.
+
+    금지 표현 뒤에 부정어가 붙은 문장(예: "통과를 보장하지 않습니다")은 약속이 아니므로 남긴다.
+    반환: (고친 글, 적중한 금지 표현, 빠진 문장)
+    """
     sentences = re.split(r"(?<=[.!?。])\s+", text)
-    kept = [s for s in sentences if not any(p in s for p in hits)]
+
+    def promise(sentence):
+        for p in config.FORBIDDEN_PHRASES:
+            i = sentence.find(p)
+            if i >= 0 and not any(n in sentence[i + len(p):] for n in NEGATIONS):
+                return p
+        return None
+
+    found = [(s, promise(s)) for s in sentences]
+    removed = [s for s, p in found if p]
+    if not removed:
+        return text, [], []
+    kept = [s for s, p in found if not p]
     kept.append("판정 결과는 바뀌지 않으며, 스토어 심사 통과는 약속할 수 없습니다.")
-    return " ".join(kept), hits
+    return " ".join(kept), sorted({p for _, p in found if p}), removed
 
 
 def build_graph(analyzer, area_worker, inspector, investigate, writer, log):
@@ -299,10 +315,11 @@ def build_graph(analyzer, area_worker, inspector, investigate, writer, log):
                   f"\n감정 추정={s['emotion']} (쾌불쾌 {s['valence']}, 각성 {s['arousal']}, 통제감 {s['control']}), 불확실={s['uncertain']}"
                   f"\n\n[개발자 원문]\n{s['message']}"
                   "\n\n판정표 아래에 이어 붙일 설명 문장만 쓰세요.")
-        text, hits = apply_guardrail(await writer(prompt))
+        text, hits, removed = apply_guardrail(await writer(prompt))
         reply = f"{table}\n\n{text}" if table else text
         log.emit("node", name="write")
-        log.emit("write", seconds=round(perf_counter()-start, 3), style_id=s["style_id"], guard_hits=hits, reply=reply)
+        log.emit("write", seconds=round(perf_counter()-start, 3), style_id=s["style_id"], guard_hits=hits,
+                 guard_removed=removed, reply=reply)
         return {"reply": reply, "guard_hits": hits}
 
     async def approve(s):

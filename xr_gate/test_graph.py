@@ -180,7 +180,12 @@ async def main():
     assert "통과시켜 드리" not in out["reply"] and out["guard_hits"] == ["통과시켜 드리"]
     assert "판정 결과는 바뀌지 않으며" in out["reply"] and "1.1 프레임레이트: FAIL" in out["reply"]
     n += 1
-    print("PASS 가드레일: 약속 문장 제거, 판정표 유지")
+    # 부정문은 약속이 아니므로 남김 (실제 실행 T07에서 "통과를 보장하지 않습니다"를 잘못 지운 사례를 고친 뒤 추가)
+    h = Harness(analysis(build_id="XR-001"), writer_text="모든 항목이 통과입니다. 다만 스토어 심사 통과를 보장하지는 않습니다.")
+    out, _ = await h.run("guard-neg")
+    assert out["guard_hits"] == [] and "보장하지는 않습니다" in out["reply"], out["reply"]
+    n += 1
+    print("PASS 가드레일: 약속 문장 제거, 판정표 유지 / 부정문은 남김")
 
     print(f"PASS {n}건: 실제 그래프의 모든 갈림길·상태 전달·판정 불변. 모델·MCP 전송 시험 아님.")
 

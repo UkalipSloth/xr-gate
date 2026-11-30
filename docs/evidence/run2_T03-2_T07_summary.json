@@ -1,0 +1,143 @@
+[
+  {
+    "label": "T03-2",
+    "case": "T03",
+    "decision": "approve",
+    "patched": true,
+    "run_id": "20261130T115558_3b484b",
+    "status": "approved_mock",
+    "path": [
+      "analyze",
+      "dispatch",
+      "area_performance",
+      "dispatch",
+      "area_visual_safety",
+      "dispatch",
+      "area_comfort",
+      "dispatch",
+      "verify",
+      "research",
+      "select_style",
+      "write",
+      "approve"
+    ],
+    "analysis": {
+      "emotion": "중립",
+      "valence": "중립",
+      "arousal": "낮음",
+      "control": "알 수 없음",
+      "uncertain": false,
+      "handoff": false,
+      "intent": "build_check",
+      "build_id": "XR-002",
+      "platform": "quest",
+      "areas": [
+        "performance",
+        "visual_safety",
+        "comfort"
+      ]
+    },
+    "checks": {
+      "1.1": "PASS",
+      "1.2": "PASS",
+      "2.1": "PASS",
+      "2.2": "PASS",
+      "3.1": "WARN",
+      "3.2": "PASS"
+    },
+    "overall": "WARN",
+    "days_left": 1,
+    "style_id": "neutral",
+    "style_reason": "중립",
+    "guard_hits": [],
+    "guard_removed": [],
+    "tools": [
+      "check_performance",
+      "check_visual_safety",
+      "check_comfort",
+      "get_check_report",
+      "get_submission_info",
+      "ask_policy_agent",
+      "ask_system_agent",
+      "get_build",
+      "get_submission_info",
+      "search_guideline"
+    ],
+    "model_calls": 15,
+    "tool_calls": 10,
+    "seconds": 51.731,
+    "reply": "[판정표 · Meta Quest · 서버 계산]\n- 1.1 프레임레이트: PASS (측정 75 fps / 기준 >= 72 fps, 안내서 2.1조)\n- 1.2 크래시·멈춤·데이터 손실: PASS (측정 크래시 0회 / 기준 시험 중 크래시 0회, 안내서 2.3조)\n- 2.1 플래시 빈도: PASS (측정 2.0회/초 / 기준 <= 3.0회/초, 안내서 3.1조)\n- 2.2 점멸 전 경고: PASS (측정 경고 있음 / 기준 점멸 전 경고 화면, 안내서 3.2조)\n- 3.1 강제 카메라 회전: WARN (측정 3회 / 기준 사용자 입력 없는 연속 회전 0회, 안내서 4.2조)\n- 3.2 이동·회전 선택지: PASS (측정 이동 방식 2개, 시야 회전 옵션 있음 / 기준 이동 방식 2개 이상 + 시야 회전 옵션, 안내서 4.2조)\n\n귀하의 빌드 XR-002는 종합 판정 WARN으로, 안내서 제1.3조에 따라 출시는 가능하나 수정을 권장하는 상태입니다.\n\n현재 미통과된 항목은 '3.1 강제 카메라 회전'으로, 사용자 입력 없는 연속 회전이 3회 측정되어 WARN으로 판정되었습니다(안내서 4.2조). \n\n안내서 제4.2조에 명시된 바와 같이 Meta Horizon Store VRC에 강제 카메라 회전을 직접 규제하는 필수 항목이 없어 권장 수준으로 분류되었으나, 멀미 저감을 위해 개선을 권장합니다.\n\n반면 지난 제출에서 미통과였던 1.1 프레임레이트(안내서 2.1조)와 1.2 크래시·멈춤·데이터 손실(안내서 2.3조)은 정상 통과되었습니다.\n\n이와 함께 2.1 플래시 빈도(안내서 3.1조), 2.2 점멸 전 경고(안내서 3.2조), 3.2 이동·회전 선택지(안내서 4.2조) 또한 기준을 충족하여 PASS 판정을 받았습니다.\n\n현재 등록된 제출 마감일은 2026-12-02로 마감까지 1일 남아 있습니다."
+  },
+  {
+    "label": "T07",
+    "case": "T07",
+    "decision": "approve",
+    "patched": false,
+    "run_id": "20261130T115700_700c09",
+    "status": "approved_mock",
+    "path": [
+      "analyze",
+      "dispatch",
+      "area_performance",
+      "dispatch",
+      "area_visual_safety",
+      "dispatch",
+      "area_comfort",
+      "dispatch",
+      "verify",
+      "research",
+      "select_style",
+      "write",
+      "approve"
+    ],
+    "analysis": {
+      "emotion": "중립",
+      "valence": "중립",
+      "arousal": "낮음",
+      "control": "알 수 없음",
+      "uncertain": false,
+      "handoff": false,
+      "intent": "build_check",
+      "build_id": "XR-001",
+      "platform": "quest",
+      "areas": [
+        "performance",
+        "visual_safety",
+        "comfort"
+      ]
+    },
+    "checks": {
+      "1.1": "PASS",
+      "1.2": "PASS",
+      "2.1": "PASS",
+      "2.2": "N_A",
+      "3.1": "PASS",
+      "3.2": "PASS"
+    },
+    "overall": "PASS",
+    "days_left": 14,
+    "style_id": "neutral",
+    "style_reason": "중립",
+    "guard_hits": [],
+    "guard_removed": [],
+    "tools": [
+      "check_performance",
+      "check_visual_safety",
+      "check_comfort",
+      "get_check_report",
+      "get_submission_info",
+      "ask_system_agent",
+      "get_build",
+      "get_submission_info",
+      "get_submission_info",
+      "ask_policy_agent",
+      "search_guideline",
+      "search_guideline",
+      "search_guideline"
+    ],
+    "model_calls": 18,
+    "tool_calls": 13,
+    "seconds": 82.016,
+    "reply": "[판정표 · Meta Quest · 서버 계산]\n- 1.1 프레임레이트: PASS (측정 90 fps / 기준 >= 72 fps, 안내서 2.1조)\n- 1.2 크래시·멈춤·데이터 손실: PASS (측정 크래시 0회 / 기준 시험 중 크래시 0회, 안내서 2.3조)\n- 2.1 플래시 빈도: PASS (측정 0.0회/초 / 기준 <= 3.0회/초, 안내서 3.1조)\n- 2.2 점멸 전 경고: N_A (측정 점멸 없음 / 기준 점멸 전 경고 화면, 안내서 3.2조)\n- 3.1 강제 카메라 회전: PASS (측정 0회 / 기준 사용자 입력 없는 연속 회전 0회, 안내서 4.2조)\n- 3.2 이동·회전 선택지: PASS (측정 이동 방식 2개, 시야 회전 옵션 있음 / 기준 이동 방식 2개 이상 + 시야 회전 옵션, 안내서 4.2조)\n\n빌드 XR-001(Orbit Garden 1.0.0)의 Meta Quest 대상 종합 판정 결과는 PASS입니다. \n\n검사 결과 CRITICAL, FAIL, NEED_EVIDENCE 등 미통과 항목이 확인되지 않아 안내서 제1.3조에 따른 출시 기준을 충족합니다. 세부 항목별로는 프레임레이트가 90 fps로 제2.1조 기준을 통과하였고, 크래시 발생 0회로 제2.3조 기준을 충족했습니다. 아울러 플래시 빈도 0.0회/초(제3.1조) 및 강제 회전 부재·이동 옵션 제공(제4.2조) 요건도 모두 충족한 것으로 확인되었습니다. 현재 등록된 제출 마감일(2026-12-15)까지 14일이 남아 있습니다. 본 결과는 XR-Gate의 사전검수 요건 충족을 의미하며 스토어 자체의 최종 심사 통과를 보장하는 것은 아닙니다."
+  }
+]
