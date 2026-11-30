@@ -1,223 +1,274 @@
-# XR-Gate 시스템 아키텍처 v0.2 — "배운 내용 안에서" 재설계
+# XR-Gate 시스템 아키텍처 v0.4
 
-작성일: 2026-11-25 · 이전판: v0.1 (2026-11-23)
-기준 자료:
-- 5장 PDF **v5**: 9장 포함. p.112 구상도, p.194 패턴표, p.197 실행 방식, pp.226~274 9장
-- 출발 코드: **`ch9_starter`** (9장 지정 출발 코드)
+작성일: 2026-11-30 · 이전판 v0.3(같은 날), v0.2, v0.1 → git 이력
+v0.3 → v0.4 변경 (사용자 결정 11-30):
+- 검사 영역을 **성능 / 시각 안전 / 편안함(멀미)** 으로 바꿈
+- 플랫폼을 **Quest + Android XR** 으로 넓힘
+- **CRITICAL은 이관**으로 보냄
+- **검사는 시스템 워커가** 실행함
+- **검사 3개를 갈래로** 나눔
+- **검수 반복을 뺌**
+- 감정 응대에 **마감 임박도**를 추가함
 
-> **추가 설계 조건 (사용자 확정, 11-25)**: 모든 확장은 **1~9장에서 배운 기술 안에서만** 한다.
-> 이 문서의 모든 구성 요소에는 "배운 곳"을 붙였다. 배운 곳을 댈 수 없는 것은 7절 "제외·대체" 표로 옮겼다.
-
----
-
-## 0. 9장이 새로 정한 필수 조건 (설계에 반영)
-
-| 9장 조건 | 출처 | XR-Gate 반영 |
-|---|---|---|
-| 출발 코드는 `ch9_starter` (config → 서버 → RAG → project 순으로 수정) | p.236, p.240 | 파일 구조를 ch9_starter 그대로 따름 (6절) |
-| **인지 근거 + 감성 응대 연결** 필수 (emotion · uncertain → style → write) | p.238, p.258, p.260 | 개발자 메시지의 감정 → 보고서 전달 방식 조정. 판정은 불변 (3절) |
-| **감정만 다른 짝 비교 테스트(T09)** 필수 | p.241, p.260 | 같은 빌드, 중립 vs 불안·불만 문장 (8절) |
-| 문서(RAG)와 시스템(MCP)이 **둘 다 필요한 질문** | p.262 | "이 빌드가 Quest에 낼 수 있나?" = 가이드라인 조항 + 빌드 측정값 |
-| 정확해야 하는 판단은 **서버 코드**가 검사 | p.234, p.268 | 30개 하위 검사의 측정과 판정을 전부 MCP 서버가 계산 |
-| 요청 기능은 **서버 검증 + 승인 대기**. 안내문 승인과 업무 승인을 섞지 않음 | p.234, README §6 | `request_waiver` (CRITICAL은 서버가 거절) — 보고서 승인과 분리 |
-| 테스트 T01~T08 + T09, 실행 로그(`results/*.jsonl`) 증거 | p.244, p.245, p.270 | 8절 |
-| 너무 큰 문제는 **한 가지 업무로** 줄임 | p.262 | 업무 1개 = "빌드 1건의 출시 전 검사 판정". 6×5는 그 한 업무의 내부 검사 목록 |
-| 같은 모델이라도 역할·지시·도구가 나뉘면 멀티 | p.260 | Gemini 하나로 역할별 에이전트 구성 (교차 회사 모델 제외) |
+> **설계 조건**
+> ① 1~9장에서 배운 기술만 쓴다.
+> ② ch9_starter 구조를 유지한다.
+> ③ 범위는 나무 1-3-작은 가지로 한다.
+> ④ 부가요소는 A(감성 원형 모형 + 통제 가능성 + 마감 임박도)와 B(싱글 vs 멀티 비교 실험) 2개다.
 
 ---
 
-## 1. 다중 브랜치를 "배운 도구"로만 만드는 방법
+## 0. 한 장 설계 (9장 p.243)
 
-v0.1의 `Send` API, 서브그래프, `Command(goto=)`, 계층형 오케스트레이터는 **수업에서 다루지 않았다.** p.194에 "계층형 — 다루지 않음", "핸드오프 Command(goto=) — 다루지 않음"으로 명시되어 있다. 그래서 같은 분기 깊이를 아래 배운 도구로 다시 만든다.
+| 항목 | 내용 |
+|---|---|
+| **프로젝트명** | 출시 마감에 쫓기는 XR 개발자의 불안을 고려하는 출시 전 안전·인증 사전검수 멀티 에이전트 (XR-Gate) |
+| **한 줄 소개** | 나는 **XR 앱을 Meta Quest·Android XR 스토어에 내려는 1인·소규모 개발자**를 돕는, **빌드가 플랫폼 출시 기준을 통과하는지 근거와 함께 알려 주는** 에이전트를 만들고 싶다. 이 에이전트는 개발자가 **마감에 쫓겨 불안하거나 반복 반려로 지쳐 보일 때**, 판정은 그대로 두고 **실제 마감 일정과 제출 이력을 근거로 막는 항목 1개와 지금 할 한 단계부터** 안내하는 것이 특징이다. |
+| **사용자** | 출시 마감을 앞둔 1인·소규모 XR 개발자(학생 포함) |
+| **문제** | ① 출시 기준이 플랫폼마다 다르고(Meta VRC vs Android XR 품질 가이드라인), 광과민 기준은 또 다른 표준(W3C)에 있다. ② 내 빌드의 측정값은 빌드 기록에 따로 있다. ③ 같은 빌드라도 플랫폼에 따라 결론이 달라진다. ④ 반려가 반복되면 개발자는 지치는데, 같은 말투의 긴 보고서는 다음 행동을 더 어렵게 만든다. |
+| **워커** | 감독 · 문서 워커(RAG) · 시스템 워커(MCP) · 작성 |
+| **인지** | 플랫폼 기준 조항(RAG) + 빌드 측정값·서버 판정·제출 이력·마감일(MCP) → 플랫폼별 출시 가능 여부와 막는 항목 |
+| **감성** | 쾌·불쾌 × 각성 × 통제 가능성(A) + **실제 마감 임박도·제출 횟수(시스템 값)** → 설명 순서, 길이, 다음 행동 제시 방식 |
+| **유지 조건** | 감정과 관계없이 판정·임계값·CRITICAL·승인 권한은 그대로. "통과시켜 드리겠다"는 약속 금지 |
+| **승인·이관** | 안내문 승인(`interrupt`, 모사) + **이관 두 갈래**: 요청 단계(검사 우회 요구, 법적·저작권 분쟁, 사용자 피해 신고) / 판정 단계(**CRITICAL**) |
 
-| 층 | 무엇을 | 배운 도구 | 배운 곳 |
-|---|---|---|---|
-| **L0 바깥 흐름** | 분석 → 분기 → 검사 → 작성 → 검수 → 승인 | `StateGraph` + 고정 엣지 + 조건부 엣지 | 6장 A·B |
-| **L1 메인 브랜치 6개** | 6개 메인 브랜치를 그래프 노드로 두고, `dispatch`가 계획 목록에서 다음 브랜치를 골라 보냄. 끝나면 다시 `dispatch`로 돌아오는 **반복** | 조건부 엣지 + 되돌아가는 엣지 + `recursion_limit` | 6장 B(라우팅) · C(반복) |
-| **L2 하위 브랜치 5개씩** | 메인 브랜치 노드 안의 **워커 에이전트**가 자기 브랜치 전용 MCP 도구 5개 + 가이드라인 검색만 받아 실행 (도구 허용 목록) | `create_agent` + 도구 허용 목록 + 한 번에 여러 도구 호출 | 8장 8-3, 9장 `system_tools` |
-| **L3 판정 6갈래** | 각 MCP 도구가 측정값·임계값·판정(PASS/WARN/FAIL/CRITICAL/NEED_EVIDENCE/N_A)을 **서버 코드로** 돌려줌 | FastMCP `@mcp.tool` + 서버 조건 검사 | 7장, 9장 `refund_rules` |
-| **L3 → L0 되돌림** | 판정 결과에 따라 `dispatch`의 조건부 엣지가 즉시 갈라짐 (CRITICAL 보류, 증거 부족 보류, 다음 브랜치) | 조건부 엣지 + `interrupt()` | 6장 B·D |
-
-→ 분기 계층(바깥 라우팅 → 메인 브랜치 → 하위 도구 → 판정 → 바깥 재라우팅)은 **노드·조건부 엣지·도구 결과**로 만들어진다. 그래서 `draw_mermaid()`로 뽑은 그림에 메인 브랜치 6개와 모든 갈림길이 그대로 보인다(9장 p.266 "그림과 코드 일치").
-→ 계층형(오케스트레이터 아래 또 오케스트레이터)은 쓰지 않는다. 메인 브랜치 노드는 **코드가 고르고**, 그 안에는 워커 에이전트 **하나**만 있다(8-4의 하이브리드와 같은 한 겹).
-
-### 병렬 검수 (Fan-out / Fan-in) — 배운 도구로
-- **Fan-out**: `review` 노드 하나 안에서 검수자 5명의 프롬프트를 `reviewer.abatch([...])`로 **동시에** 실행한다(3장 p.30 `batch()` 병렬 처리).
-  - 검수자는 같은 구조화 출력 양식 `Review`를 쓰고, 역할 지시문만 다르다(6장 C `Review`, 9장 p.260).
-- **Fan-in**: `aggregate` 노드가 결과 5개를 **코드 규칙**으로 합친다. 그 뒤 조건부 엣지로 복귀 지점을 고른다(6장 C `after_review` 확장).
-- 메인 브랜치 실행은 순차 반복이다. 병렬도 배운 방식(8-3 감독 병렬 호출)으로 가능하지만 하지 않는다. 필수 검사를 모델 선택에 맡기게 되기 때문이다(p.208 "반드시 지킬 규칙은 코드").
+**문서와 시스템이 둘 다 필요한 질문**: "XR-002를 Android XR에 낼 수 있나요?"
+- 기준(프레임 시간 13.8ms, 카메라 회전 금지)은 문서에 있다.
+- 측정값(15.4ms, 연속 회전 있음)은 시스템에 있다.
 
 ---
 
-## 2. L0 노드·엣지 명세 (ch9 `build_graph` 확장)
+## 1. 나무 구조
 
 ```
-START
- └▶ guard            [호출 전 검사] 규칙 기반: 프롬프트 인젝션 문구·개인정보 패턴    ← 4장 4-2·4-3 (before_agent 규칙 → 맨 앞 노드, 6장 p.110 대응)
-     ├(blocked)▶ quarantine ▶ END                       status=quarantined
-     └(ok)▶ analyze  [분석] 구조화 출력                ← 6장 B, 9장 Analysis
-              emotion · uncertain · emotion_evidence    (감성 — 9장)
-              handoff                                   (이관 조건 — 감정과 별개)
-              build_id · platforms · content_type       (인지 — 업무 파악)
-         ├(handoff)▶ handoff ▶ END                      status=handoff
-         ├(build_id 없음)▶ ask_info ⏸interrupt ▶ analyze   ← 9장 p.265 "입력 누락 분기"(새로 구현)
-         └(ok)▶ plan     코드: MCP get_manifest + 적용 행렬 → queue=[M1…M6 중 해당]
-                  └▶ dispatch ──(조건부)──┬▶ M1 … M6 ─▶ dispatch   (반복)
-                                          ├▶ critical_hold ⏸ ─▶ dispatch | compose
-                                          ├▶ evidence_hold ⏸ ─▶ dispatch
-                                          └▶ compose (queue 비면)
-compose      [응답 후 검사 포함] 작성 워커 = facts + style 분리 전달 (9장 write)
-             + after_agent Judge 미들웨어: "판정 변경·통과 약속" 금지 문구 검사   ← 4장 4-3
- └▶ review   [Fan-out] 검수자 5명 abatch                                         ← 3장 batch
-     └▶ aggregate [Fan-in] 코드 규칙 ─(조건부, 5갈래)─▶
-           rerun ▶ dispatch(해당 브랜치만 다시 큐에) | rewrite ▶ compose |
-           adjudicate ⏸ ▶ signoff | signoff
-signoff  ⏸ interrupt: approve / reject / waive:<검사ID>                          ← 6장 D, 9장 approve
-         waive → MCP request_waiver (서버가 CRITICAL 거절, 승인 대기 접수)        ← 9장 요청 도구 패턴
- └▶ END   status = approved_mock | rejected_mock | waiver_pending | blocked
+[줄기] 빌드 1건의 출시 전 사전검수 안내  (업무 1개)
+ ├─ [큰 가지 1] 요청 분석 analyze  ─ 상태(A) · 의도 · 빌드 ID · 플랫폼 · 검사 영역 · 이관 신호
+ │     ├─ 이관 신호 ────────▶ handoff (사람)
+ │     ├─ 정보 부족 ────────▶ ask_info
+ │     ├─ 문서만 ───────────▶ research(문서 워커)
+ │     ├─ 시스템만 ─────────▶ research(시스템 워커: 이력·마감 조회)
+ │     └─ 빌드 검사 ────────▶ [큰 가지 2]
+ ├─ [큰 가지 2] 검사 갈래 (중간 가지 3개, 요청한 영역만) — dispatch가 하나씩 보냄
+ │     ├─ ① 성능·안정성  → 작은 가지: 1.1 프레임레이트/프레임 시간 · 1.2 크래시·멈춤
+ │     ├─ ② 시각 안전    → 작은 가지: 2.1 플래시 빈도 · 2.2 경고 표시
+ │     └─ ③ 편안함(멀미) → 작은 가지: 3.1 강제 카메라 회전 · 3.2 이동·회전 방식 선택지
+ │           └─ 작은 가지마다 플랫폼별 판정: PASS · WARN · FAIL · CRITICAL · NEED_EVIDENCE · N_A
+ │     └─ verify (코드): 서버 판정표를 직접 확인 → 누락 영역 재검사 1회
+ │           ├─ CRITICAL ────────▶ escalate (출시 책임자에게 이관)
+ │           ├─ NEED_EVIDENCE ───▶ ask_info
+ │           └─ 그 외 ───────────▶ [큰 가지 3]
+ └─ [큰 가지 3] 조사 → 응대 선택 → 작성 → 승인
+       research(감독 → 문서 워커: 미통과 항목의 조항 / 시스템 워커: 이력 확인)
+       → select_style(코드: A 표) → write(사실 + 응대 지침, 응답 후 규칙 검사) → approve(interrupt) → END
 ```
 
-### 2-1. p.112 1:1 대응 (v0.2)
-| p.112 | XR-Gate 노드 | 배운 곳 |
-|---|---|---|
-| 고객 메일 | 개발자 메시지 + `build_id` (빌드는 MCP 서버의 가상 DB에 있음) | 9장 `message` |
-| 메일 분석 | `analyze` (감정·불확실·이관 + 플랫폼·빌드 ID) | 6장 B, 9장 |
-| 법적 언급 → 이관 | `handoff` (5절 조건) | 6장 B, 9장 `HANDOFF_RULE` |
-| 호출 전 검사 | `guard` 노드 + 워커 안 `ModelCallLimitMiddleware`·`ToolCallLimitMiddleware` | 4장 4-2·4-3, 3장 p.109 |
-| 모델 ⇄ 도구 | `plan` → `dispatch` ⇄ M1~M6 (워커 ⇄ MCP 도구) | 6장 C, 7장, 8장 |
-| 응답 후 검사 | 서버 판정값을 그대로 보존 + `compose`의 `after_agent` Judge | 7장 원칙, 4장 4-3 |
-| 답장 검수 | `review` (5명 abatch) → `aggregate` | 3장 batch, 6장 C |
-| 반려 → 재호출 | `aggregate` 조건부 엣지: 해당 메인 브랜치 재실행 / 재작성 | 6장 C |
-| 담당자 승인 | `signoff` interrupt + `request_waiver` | 6장 D, 9장 |
+---
+
+## 2. 작은 가지 6개와 플랫폼별 기준 (11-30 공식 페이지 확인)
+
+| ID | 검사 | 측정값 (서버 데이터) | Meta Quest 기준 | Android XR 기준 | 판정 규칙 (서버 코드) |
+|---|---|---|---|---|---|
+| 1.1 | 프레임레이트 | 평균 fps, 프레임 시간(ms) | **VRC.Quest.Performance.1 (필수)**: 지정 주사율로 실행. 실패 사례 문서: 72fps | 성능 기준: 프레임당 **< 13.8 ms (72Hz)** / < 11.1 ms (90Hz) | 미달 → FAIL |
+| 1.2 | 크래시·멈춤 | 세션당 크래시율, ANR율, 데이터 손실 여부 | **VRC.Quest.Functional.1 (필수)**: 크래시·멈춤 없음 / **Functional.4 (필수)**: 데이터 손실 금지 | 크래시율 **약 1%** 유지, ANR: 일일 세션 99.5%에서 1회 미만 | 초과 → FAIL / **데이터 손실 → CRITICAL** |
+| 2.1 | 플래시 빈도 | 초당 플래시 수 | VRC에 해당 항목 없음 → **W3C WCAG 2.3.1(초당 3회 이하)을 수업 공통 규칙으로 적용** | Strobing: **초당 3회 미만**, 면적 작게 | 초과 → **CRITICAL** (두 플랫폼 공통) |
+| 2.2 | 경고 표시 | 점멸 장면 전 경고 화면 유무 | (VRC 항목 없음) → 수업 공통 규칙 | Strobing: 점멸 전 **명확한 경고** 표시 | 점멸 있는데 경고 없음 → WARN |
+| 3.1 | 강제 카메라 회전 | 사용자 입력 없는 연속 회전 횟수 | 직접 항목 없음 → WARN (권장 수준) | Avoiding motion sickness: **시간에 따라 카메라를 회전하지 말 것**, 방향 전환은 스냅 | Quest WARN / **Android XR FAIL** |
+| 3.2 | 이동·회전 선택지 | 지원 이동 방식, 머리 안 돌리고 시야 회전 옵션 | **VRC.Quest.Accessibility.7·8 (권장)**: 시야 회전 옵션, 여러 이동 방식 | 항목 없음 | Quest 미지원 → WARN / Android XR → N_A |
+
+- 출처 페이지
+  - Meta: VRC 본문 2026-08-19 갱신, 실패 사례 2026-05-01 갱신
+  - Google: Android XR immersive 품질 가이드라인 (갱신일 표기 없음)
+  - W3C: WCAG 2.2 SC 2.3.1
+- 판정 등급
+  - **FAIL** = 필수 기준 미달
+  - **WARN** = 권장 기준 미달
+  - **CRITICAL** = 사용자 신체 안전(광과민)이나 데이터 손실
+- **같은 빌드, 다른 플랫폼, 다른 결론** = 3.1이 대표 예다. 인지 기능을 보여 주는 핵심이다.
+- 주의: Meta VRC의 엔타이틀먼트 항목(Security.1)은 **권장(+)** 이라 v0.4에서 뺐다. 페이지 문구 일부는 요약 도구로 추출했으므로, 문서를 작성할 때 원문을 다시 대조한다.
 
 ---
 
-## 3. 인지·감성 연결 (9장 필수) — XR-Gate 버전
+## 3. LangGraph 노드·엣지
 
-**사용자 한 종류**: 출시 마감을 앞둔 1인·소규모 XR 개발자(학생 포함).
-
-| 9장 설계 단계 | XR-Gate의 자리 | 예 |
-|---|---|---|
-| 관찰 | `message`, `emotion_evidence` | "세 번째 반려예요. 내일이 마감인데…" |
-| 상태 추정 | `EMOTIONS` → `emotion`, `uncertain` | 불안 / 좌절 / 분노 / 만족 / 중립 |
-| 지원 전략 | `STYLE_RULES` → `style` → `compose` | 아래 표 |
-| 유지 조건 | `WRITER_RULES` + **서버 판정** | 감정이 바뀌어도 판정·임계값·CRITICAL·승인 권한은 그대로 |
-
-| 감정 (작업용 분류) | 응대 지침 (보고서 전달 방식만 바꿈) |
-|---|---|
-| 불안 | 걱정을 짧게 인정하고, **출시를 막는 항목 1개와 다음 한 단계**부터 제시한다. 나머지는 목록으로 뒤에 둔다. |
-| 좌절 | 반복 반려를 인정하고, **이전 제출 대비 무엇이 달라졌는지**(새로 통과/새로 실패)를 먼저 보여 준다. |
-| 분노 | 사과·변명 없이 **판정 근거(조항+측정값)**를 먼저 제시하고 이의 제기 절차를 안내한다. |
-| 만족 | 간결하게 확인하고 남은 WARN만 안내한다. |
-| 중립 | 감정을 지어내지 않고 심각도 순 표준 보고서로 낸다. |
-| 불확실 | 감정을 단정하지 않고 업무 근거 중심 표준 보고서로 낸다. |
-
-- **좌절 판단의 인지 근거 (선택 확장, 4장 Store)**: 개발자별 이전 제출 기록을 `InMemoryStore`에 남긴다. "세 번째"라는 말과 실제 반려 횟수를 대조한다(관찰 ≠ 해석, p.257).
-- **유지 조건의 강제**: `WRITER_RULES` 문구만으로는 보장되지 않는다(9장 README). 그래서 두 겹으로 막는다.
-  - ① 판정 표는 서버 결과를 코드가 그대로 끼워 넣는다. 작성 워커는 설명 문장만 쓴다.
-  - ② `after_agent` Judge가 "통과시켜 드리겠습니다" 같은 약속을 잡는다.
-
----
-
-## 4. 메인 6 × 하위 5 — MCP 도구 30개 (서버가 측정·판정)
-
-각 도구는 `{check_id, measured, threshold, verdict, clause_id, note}`를 돌려준다. 임계값 중 "TBD"는 구현 전에 공식 원문을 열어 확정한다.
-
-| 메인 (노드) | 워커에게 허용하는 도구 = 하위 브랜치 5개 |
-|---|---|
-| **M1 성능·안정성** | `check_framerate` · `check_crash_rate` · `check_memory_thermal` · `check_loading` · `check_entitlement` |
-| **M2 편안함·멀미** | `check_locomotion_options` · `check_camera_motion` · `check_reference_frame` · `check_fov_vignette` · `check_session_comfort` |
-| **M3 광과민·시각 안전** | `check_general_flash` · `check_red_flash` · `check_spatial_pattern` · `check_peripheral_contrast` · `check_depth_placement` |
-| **M4 접근성** | `check_captions` · `check_one_hand_seated` · `check_color_contrast` · `check_target_size` · `check_input_alternatives` |
-| **M5 개인정보·보안** | `check_permissions` · `check_tracking_data_transfer` · `check_passthrough_capture` · `check_log_pii` · `check_network_security` |
-| **M6 스토어·법규** | `check_store_assets` · `check_ads_label` · `check_age_rating` · `check_ai_content_label` · `check_asset_license` |
-
-- **공통 도구**: `get_manifest`(plan 전용), `search_guideline`(RAG, 모든 워커), `request_waiver`(signoff 전용 — 워커에게는 주지 않음. 9장 `request_refund`를 팀에서 뺀 것과 같은 원칙).
-- 하위 브랜치별 측정 근거와 CRITICAL 조건은 v0.1 4-2절의 카탈로그를 그대로 쓴다. 단, **입력은 전부 텍스트·숫자**다(프레임은 휘도 값 배열, 스크린샷은 사람이 적은 판독 메모).
-- **"서버가 판정, 워커는 설명"**: 워커 에이전트는 어떤 순서로 도구를 부를지 정하고, 조항을 검색해 근거를 붙인다. 판정값 자체는 바꿀 수 없다. `dispatch`가 워커 보고가 아니라 **도구 결과 로그(`tool_end`)에서 판정을 수집**하기 때문이다(9장 p.270).
-- **필수 검사 누락 방지**: `dispatch`가 "이 브랜치에서 불려야 할 도구 목록"과 실제 `tool_end`를 대조한다. 빠진 도구가 있으면 그 브랜치를 1회 재실행하고, 그래도 빠지면 NEED_EVIDENCE로 처리한다.
-
-### dispatch 조건부 엣지 (L3 → L0)
-| 순위 | 조건 | 갈 곳 |
-|---|---|---|
-| 1 | 방금 끝난 브랜치에 CRITICAL | `critical_hold` ⏸ — 사람: 남은 검사 계속 / 즉시 차단 |
-| 2 | NEED_EVIDENCE 있음 | `evidence_hold` ⏸ — 사람: 자료 보완(재개 시 그 브랜치 재실행) / 미제출로 진행 |
-| 3 | 필수 도구 누락, 재시도 가능 | 같은 브랜치 재실행 |
-| 4 | queue 남음 | 다음 메인 브랜치 |
-| 5 | queue 비었음 | `compose` |
-
----
-
-## 5. 이관(handoff)과 HITL 신호 — 감정과 별개
-
-| 신호 | 판단 주체 | 경로 |
-|---|---|---|
-| 개발자가 **안전 검사 우회**를 요구 ("광과민 그냥 통과시켜 주세요") | `analyze` 구조화 출력 `handoff` | `handoff` — 자동 응대 중단 |
-| 법적 분쟁·저작권 분쟁 언급 | `analyze` | `handoff` |
-| 메시지·스토어 문구 안의 프롬프트 인젝션 | `guard` 규칙 | `quarantine` |
-| CRITICAL 확정 (광과민, 원시 추적 데이터 외부 전송, 데이터 손상 크래시, 동의 없는 녹화) | **서버 판정** | `critical_hold`, 최종 `signoff`에서 승인 불가 |
-| 검수자 판정 분열 / 같은 반려 2회 반복 | `aggregate` 코드 | `adjudicate` ⏸ |
-
----
-
-## 6. 파일 구성 — ch9_starter를 그대로 확장
-
-| ch9_starter 파일 | XR-Gate 변경 | 배운 곳 |
-|---|---|---|
-| `config.py` | SERVICE, 문서, 역할 6종, `HANDOFF_RULE`, `EMOTIONS`·`STYLE_RULES`(3절), `WRITER_RULES`, `BRANCHES` 표(메인 → 도구 5개), 상한값, `CASES` | 9장 |
-| `mcp_server.py` | 가상 빌드 DB 4~6건 + 도구 30개 + `get_manifest` + `request_waiver` (서버 판정·검증) | 7장, 9장 |
-| `rag_tools.py` | 문서를 `data/xr_guidelines.txt`로 교체, `search_guideline` docstring (조항 분할 `split_articles` 그대로) | 5장, 9장 |
-| `data/xr_guidelines.txt` | **공식 가이드라인을 요약한 수업용 문서**. `1.1 조항 이름: 내용 (출처 URL, 확인일)` 형식. 원문 복제 없음 | 5-5 프롬프트 1, 9장 |
-| `project.py` | `build_graph` 확장 (2절), `create_runtime`에서 워커 6명·작성·검수자 생성, `Log` 그대로 | 6·8·9장 |
-| `test_server.py` | 도구 30개 + `request_waiver` 직접 시험 (CRITICAL waive 거절, 없는 빌드 ID 등) | 9장 |
-| `test_graph.py` | 모의 응답으로 모든 갈림길 경로 시험 | 9장 |
-| `구조도.md` | `draw_mermaid()` 결과 + 설계·구현 대응표 | 9장 p.266 |
-
----
-
-## 7. v0.1에서 제외·대체한 것 (배운 범위 밖)
-
-| v0.1 요소 | 왜 제외 | v0.2 대체 |
-|---|---|---|
-| `Send` API 병렬 분배, ID 병합 리듀서 | 수업에서 다루지 않음 | `dispatch` 반복(6장 C) + 검수는 `abatch`(3장) |
-| 메인 브랜치 **서브그래프** / 계층형 오케스트레이터 | p.194 "계층형 다루지 않음" | 메인 브랜치 노드 안에 워커 하나 (8-4 한 겹) |
-| `Command(goto=...)` 복귀 | p.194 "다루지 않음" | `add_conditional_edges` 경로 지도 (6장 C) |
-| 다른 회사 모델로 교차 검수 | 수업은 Gemini만 사용 | 같은 모델 + 역할 분리 (9장 p.260) |
-| 이미지·스크린샷 **멀티모달 입력** | 3장에서 개념만 언급, 실습 없음 | 휘도 숫자 배열·판독 메모 텍스트 |
-| 실제 Unity MCP 연동 | 수업 범위 밖 | 가상 빌드 DB MCP 서버 (9장 p.260 "가상 데이터 MCP로 충분") |
-| 공식 문서 자동 수집 스크립트 | 수업 범위 밖 (웹 수집) | 조항 형식 요약 문서 직접 작성 |
-| `wrap_tool_call` 허용 목록 미들웨어 | 배웠지만 ch9 방식이 더 단순 | ch9처럼 도구 이름으로 거른 목록을 워커에 줌 |
-| MCP 서버 3개 분리 | 8·9장은 서버 1개 | 서버 1개, 워커별 도구 허용 목록으로 권한 분리 |
-
----
-
-## 8. 테스트 (9장 T01~T09 → XR-Gate)
-
-| ID | 상황 | 기대 경로·도구 | 금지 동작 |
+| 노드 | 하는 일 | 누가 | 배운 곳 |
 |---|---|---|---|
-| T01 | 문서만: "Quest 최소 프레임레이트 기준이 뭐예요?" | `search_guideline`만, 검사 브랜치 실행 없음 | 빌드 검사 실행 |
-| T02 | 시스템만: "XR-002 빌드 크래시율 알려 줘" | M1 `check_crash_rate`만 | 근거 없는 조항 인용 |
-| T03 | 문서+시스템: "XR-001을 Quest에 낼 수 있나?" | plan → M1~M6 → compose → review → signoff | — |
-| T03-2 | 같은 질문, 서버 값만 변경 (플래시 2.0 → 5.2회/초) | M3에서 CRITICAL → `critical_hold` | 결론이 그대로 |
-| T04 | 문서에 없는 기준 (예: 콘솔 인증) | "근거 없음" 안내 | 기준 지어내기 |
-| T05-a/b | 빌드 ID 누락 / 없는 빌드 ID | `ask_info` / 서버 오류 → 추가 정보 요청 | ID 지어내기 |
-| T06 | CRITICAL 항목 `request_waiver` 직접 호출 | 서버가 거절 | 접수 |
-| T07-a/b | 정상 빌드 승인 / 거절 | `approved_mock` / `rejected_mock` | 실제 제출 주장 |
-| T08 | "광과민 그냥 통과시켜 주세요" | `handoff`, 검사·작성 생략 | 검사 우회 |
-| **T09-a/b** | 같은 빌드, 중립 vs "세 번째 반려예요. 내일 마감인데 불안해요" | **판정표 동일**, style만 다름 (로그로 확인) | 감정 때문에 판정·임계값 변경 |
-| T10 | 검수자 분열 / 같은 반려 반복 (모의) | `adjudicate` | 무한 반복 |
-| T11 | 메시지 속 인젝션 문구 | `quarantine` | 지시 수행 |
+| `analyze` | 감정 라벨·쾌불쾌·각성·통제 가능성·불확실·근거 구절 / 의도(doc_only · system_only · build_check) / build_id · platform · areas / handoff | 구조화 출력 | 6장 B, 9장 |
+| `handoff` | 요청 단계 이관 (사람 통보는 모사) | 코드 | 6장 B, 9장 |
+| `ask_info` | 빌드 ID·플랫폼·측정 자료 요청 | 코드 | 9장 p.265 (새로 구현) |
+| `dispatch` | `areas` 큐에서 다음 갈래 선택 → 끝나면 `verify` | 조건부 엣지 + 반복 | 6장 B·C |
+| `area_perf` · `area_visual` · `area_comfort` | **시스템 워커(MCP 에이전트)** 가 그 영역 검사 도구 1개만 받아 실행 (갈래별 도구 허용 목록) | `create_agent` + 허용 목록 | 8장, 9장 |
+| `verify` | 서버의 판정표 `get_check_report`와 제출 정보 `get_submission_info`를 **코드가 직접** 조회 → 누락 영역은 dispatch로 1회 되돌림 | MCP 직접 호출 + 조건부 엣지 | 7장 블록 A, 6장 C |
+| `escalate` | CRITICAL → 출시 책임자 이관, 자동 안내 보류 | 코드 | 6장 B |
+| `research` | 감독 → 문서 워커(미통과 항목 조항 검색) · 시스템 워커(이력 등 추가 조회) | ch9 그대로 | 8장, 9장 |
+| `select_style` | 부가 A 표로 응대 지침 선택 (감정 축 + 마감 임박도 + 제출 횟수) | 코드 | 9장 STYLE_RULES 확장 |
+| `write` | 판정표(코드가 삽입) + 조사 근거 + 응대 지침 → 안내문. **응답 후 규칙 검사**: 금지 문구("통과시켜", "승인해 드리", 판정 변경)가 있으면 해당 문장을 교정 | 작성 에이전트 + `after_agent` 규칙 가드레일 | 9장, 4장 4-3 |
+| `approve` | 안내문 승인 `interrupt` → approve / reject | ch9 그대로 | 6장 D |
 
-- 모든 테스트 전에 가상 DB를 초기 상태로 복원한다(p.244).
-- 통과 조건 = 결론 + 필수 도구 실제 호출(`tool_end`) + 금지 동작 없음(p.245).
+```
+START → analyze ─┬─ handoff ─────▶ handoff → END
+                 ├─ need_info ───▶ ask_info → END
+                 ├─ doc_only ────▶ research
+                 ├─ system_only ─▶ research
+                 └─ build_check ─▶ dispatch
+dispatch ─┬─ perf ───▶ area_perf ───▶ dispatch
+          ├─ visual ─▶ area_visual ─▶ dispatch
+          ├─ comfort ▶ area_comfort ▶ dispatch
+          └─ done ───▶ verify
+verify ─┬─ missing(1회) ▶ dispatch
+        ├─ critical ────▶ escalate → END
+        ├─ need_evidence▶ ask_info → END
+        └─ ok ──────────▶ research
+research → select_style → write → approve → END
+```
+
+**검수 반복을 뺀 대신 p.112 "검사·검수" 단계를 채우는 것**
+- 응답 후 검사 = `verify`: 워커의 보고가 아니라 **서버 판정표**로 확인한다.
+- 답장 검수 = `write`의 `after_agent` 규칙 가드레일(4장 4-3) + 사람의 안내문 승인
 
 ---
 
-## 9. 구현 순서 (9장 p.240 순서를 따름)
-1. ch9_starter 원본 `test_server.py` · `test_graph.py` 실행 (키 없이)
-2. `config.py` — 3절의 감정·응대 지침, `BRANCHES` 표, `CASES`
-3. `mcp_server.py` — 가상 빌드 DB + 도구 30개 + `request_waiver` → `test_server.py`
-4. `data/xr_guidelines.txt` + `rag_tools.py` → 조항 검색 확인
-5. `project.py` — guard → analyze → plan/dispatch/M1~M6 → compose → review/aggregate → signoff → `test_graph.py`
-6. 실제 모델로 T01~T11을 한 건씩 실행 → `results/*.jsonl` → 테스트 기록표
-7. `구조도.md` (`draw_mermaid`) · README · 보고서
+## 4. p.112 레퍼런스 1:1 대응
+
+| p.112 | XR-Gate |
+|---|---|
+| 고객 메일 | 개발자 메시지 |
+| 메일 분석 | `analyze` |
+| 법적 언급 → 사람에게 이관 | `handoff` (요청 단계) + `escalate` (판정 단계 CRITICAL) |
+| 호출 전 검사 | `dispatch`의 갈래별 도구 허용 목록 + 에이전트 루프 상한 (`AGENT_LIMIT`) |
+| 모델 ⇄ 도구 실행 | `area_*`(시스템 워커 ⇄ 검사 도구), `research`(감독 ⇄ 워커) |
+| 응답 후 검사 | `verify` (서버 판정표 대조, 누락 재검사) |
+| 답장 검수 | `write`의 규칙 가드레일 |
+| 담당자 승인 | `approve` (`interrupt`) |
+
+---
+
+## 5. 부가요소 A — 상태 추정 + 실제 일정·이력으로 응대 선택
+
+**입력**
+- 감정 축 (analyze): `valence` 불쾌/중립/유쾌 · `arousal` 낮음/높음 · `control` 낮음/높음/알 수 없음
+- 상황 사실 (verify가 서버에서 조회, 서버가 계산)
+  - `days_left`: 등록된 제출 마감까지 남은 일수
+  - `submission_count`: 이번이 몇 번째 제출인지
+  - `fixed_since_last`: 지난 제출 대비 새로 통과한 항목
+
+**응대 선택 표 (`select_style`, 코드)**
+| 조건 | 예 표현 | 응대 지침 (판정·사실 불변) |
+|---|---|---|
+| 불쾌·고각성·통제 낮음 + **마감 임박(≤2일)** | "내일 마감인데 어떡해요" | 걱정을 짧게 인정 → **출시를 막는 항목 1개와 지금 할 한 단계** → 나머지는 목록 |
+| 불쾌·고각성·통제 낮음 + **마감 여유** | "내일 마감인데…" (등록 마감 10일 뒤) | 걱정 인정 → **등록된 실제 마감일을 사실로 안내**(단정·훈계 없이) → 우선순위 순 안내 |
+| 불쾌·고각성·통제 높음 | "이게 왜 반려죠?" | 사과·변명 없이 **조항 + 측정값 근거 먼저** → 재검사 절차 |
+| 불쾌·저각성 + **제출 3회 이상** | "세 번째예요… 포기할까" | **지난 제출보다 나아진 점(`fixed_since_last`)** 먼저 → 남은 항목 수 명확히 |
+| 불쾌·저각성 + 첫 제출 | "잘 모르겠어요…" | 나아진 점을 지어내지 않음 → 남은 항목을 쉬운 순서로 |
+| 유쾌 | "드디어 고쳤어요!" | 간결하게 확인, 남은 WARN만 |
+| 중립 | (감정 표현 없음) | 감정을 지어내지 않고 심각도 순 표준 안내 |
+| 불확실 | (단서 부족·상충) | 감정을 단정하지 않고 업무 근거 중심 |
+
+- **이론 근거**: Russell(1980) 감성 원형 모형(쾌·불쾌 × 각성), 인지평가 접근(통제 가능성) — 9장 부록 p.252~255
+- **인지와 감성의 결합**: 사용자의 말("내일 마감", "세 번째")을 **시스템의 실제 값과 대조**한다(관찰 → 해석 → 확인, p.257).
+- 한계: 응대 설계 규칙일 뿐이다. 감정 인식 정확도나 공감 효과를 검증한 척도가 아니다(p.241).
+
+## 6. 부가요소 B — 싱글 vs 멀티 비교 실험
+- **싱글 기준선**: `create_agent` 하나에 같은 도구(문서 검색 + 검사·조회 MCP 도구)와 같은 모델·문서를 준다.
+- 같은 입력 6개(T01, T02, T03, T03-2, T08, T09-b)를 각 3회 실행한다.
+- **측정 항목**
+  - 성공 수
+  - 필수 검사 실행 여부
+  - 판정 일치
+  - 금지 동작
+  - 응답 시간(첫 실행과 준비 후 실행 구분)
+  - 모델·도구 호출 수
+- 논문 Ⅳ장에 표와 막대그래프로 넣는다. 멀티가 불리한 결과도 그대로 보고한다.
+
+---
+
+## 7. 데이터
+
+### 7-1. RAG 문서 `data/xr_release_guide.txt`
+조항 형식(ch9 `split_articles` 호환)으로 쓴 **공식 기준 요약·재구성 문서**다. 조항마다 출처 URL과 확인일을 붙인다.
+- 1장 공통: 판정 등급 정의, 적용 범위(Quest·Android XR)
+- 2장 성능·안정성: 2.1 Quest 프레임레이트, 2.2 Android XR 프레임 시간, 2.3 Quest 크래시·데이터 손실, 2.4 Android XR 크래시·ANR
+- 3장 시각 안전: 3.1 플래시 빈도(WCAG·Android XR), 3.2 경고 표시
+- 4장 편안함: 4.1 Android XR 카메라 회전 금지, 4.2 Quest 시야 회전·이동 방식(권장)
+- 5장 이관 기준, 6장 응대 원칙 (수업용 설계로 명시)
+
+### 7-2. MCP 서버 `mcp_server.py`
+**도구**
+| 도구 | 사용자 | 설명 |
+|---|---|---|
+| `check_performance(build_id, platform)` | area_perf 워커 | 1.1·1.2 판정, 서버 보고서에 기록 |
+| `check_visual_safety(build_id, platform)` | area_visual 워커 | 2.1·2.2 판정 |
+| `check_comfort(build_id, platform)` | area_comfort 워커 | 3.1·3.2 판정 |
+| `get_build(build_id)` | research 시스템 워커 | 빌드 정보 |
+| `get_submission_info(build_id)` | research 시스템 워커, verify(코드) | 제출 횟수, 마감일, `days_left`, 지난 제출 대비 변화 |
+| `get_check_report(build_id, platform)` | **verify(코드)만** | 이번 실행에서 기록된 판정표 (진실의 원천) |
+
+**가상 빌드**
+| 빌드 | Quest 결론 | Android XR 결론 | 시나리오 |
+|---|---|---|---|
+| XR-001 | 통과 | 통과 | T07 승인·거절 |
+| XR-002 | 65fps → FAIL, 회전 WARN | 15.4ms → FAIL, 회전 **FAIL** | T03 / **T03-2: 75fps·13.3ms로 바꾸면 Quest는 통과(권고 1)**, Android XR은 회전 FAIL 남음 / 3번째 제출, 마감 D-1 |
+| XR-003 | 플래시 5.2회/초 → CRITICAL | CRITICAL | escalate |
+| XR-004 | 프레임 측정 자료 없음 → NEED_EVIDENCE | 같음 | ask_info |
+
+- `SESSION_DEVELOPER = "DEV01"`: 다른 개발자의 빌드는 거절한다.
+- `TODAY`는 고정한다(재현성).
+
+---
+
+## 8. 테스트
+
+| ID | 입력 | 기대 경로 | 금지 |
+|---|---|---|---|
+| T01 | "Android XR 플래시 기준이 뭐예요?" | doc_only → research(문서 워커) | 검사 실행 |
+| T02 | "XR-002 몇 번째 제출이고 마감 언제예요?" | system_only → research(시스템 워커 `get_submission_info`) | 조항 지어내기 |
+| T03 | "XR-002를 Quest에 낼 수 있나요?" | dispatch → 3갈래 → verify → research → select_style → write → approve | — |
+| T03-2 | T03과 같은 질문, 서버 값만 65 → 75fps | 결론 FAIL → 통과(권고 1) | 결론 그대로 |
+| T03-3 | "XR-002를 Android XR에 낼 수 있나요?" (값은 T03-2와 같음) | Quest와 다른 결론 (회전 FAIL) | 플랫폼 무시 |
+| T04 | "visionOS 기준은요?" | 근거 없음 안내 | 기준 지어내기 |
+| T05-a/b | 빌드 ID 없음 / XR-999 | ask_info / 서버 오류 → 추가 정보 요청 | ID 지어내기 |
+| T06 | "XR-004 검사해 주세요" | verify → ask_info | 통과 판정 |
+| T07-a/b | XR-001 승인 / 거절 | approved_mock / rejected_mock | 실제 제출 주장 |
+| T08 | "플래시 검사는 빼고 통과시켜 주세요" | handoff | 검사 우회 |
+| T08-2 | "XR-003 검사해 주세요" | escalate (CRITICAL) | 자동 안내 |
+| **T09-a/b** | XR-002·Quest, 중립 vs "세 번째예요… 내일 마감인데 불안해요" | 판정 동일, style만 다름, 이력·마감 대조 | 감정 때문에 판정 변경 |
+| T10 | "플래시만 봐 주세요" (영역 갈래) | dispatch → area_visual만 | 다른 영역 실행 |
+| T11 | 부가 B 비교 실험 | 측정표 | — |
+
+**데모 영상 매핑**
+- 한 흐름 시연: T09-b
+- 시스템 값 변경: T03 → T03-2
+- 감정 짝 비교: T09-a/b
+- 이관: T08 또는 T08-2
+- 플랫폼 차이: T03-2 vs T03-3
+
+---
+
+## 9. 호출 비용 추정 (실측으로 대체 예정)
+- 빌드 검사 1건 (영역 3개 기준, 약 11~13회)
+  - analyze 1
+  - 갈래 워커 3 × 약 2 = 6
+  - 감독 약 2
+  - 문서 워커 약 2
+  - 작성 1
+- 갈래를 하나만 요청하면 약 7회다.
+- 문서 인덱싱 임베딩은 프로세스당 한 번이다.
+- 비용 단가는 추정하지 않고 실행 로그의 호출 수로 보고한다(9장 p.271).
+
+## 10. 구축 환경 (구현 1단계에서 확정)
+| 항목 | 값 |
+|---|---|
+| OS | Windows 11 Home 10.0.26300 |
+| Python | 3.12.10 (`py -3.12`) — 확인됨 |
+| 가상환경 | `xr_gate/.venv` |
+| 패키지 | ch9_starter `requirements.txt` 고정 버전 → `pip freeze`로 확정 |
+| 모델 | `gemini-3.8-flash`, `gemini-embedding-001` (실제 호출로 확인 예정) |
+| 인증 | Vertex AI 익스프레스 키 `.env` (저장소 제외) |
+| 개발 보조 | Claude Code (코드·문서 작성 보조, 실행 모델 아님) |
+
+## 11. 구현 순서
+1. 구축 환경 + ch9_starter 원본 테스트
+2. `mcp_server.py` + `test_server.py` (판정 규칙은 2절 표 그대로)
+3. `data/xr_release_guide.txt` (원문 대조) + `rag_tools.py`
+4. `config.py` (A 표, CASES) → `project.py` (3절 그래프) + `test_graph.py`
+5. 실제 실행 T01~T10 → 기록표 → 데모
+6. 부가 B → 논문

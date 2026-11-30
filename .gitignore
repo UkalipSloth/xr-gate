@@ -24,3 +24,6 @@ results/
 .idea/
 .DS_Store
 Thumbs.db
+
+# --- 과제 양식·샘플 (교수님 자료) ---
+/references/
