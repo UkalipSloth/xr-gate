@@ -30,6 +30,7 @@ from langchain_core.callbacks import AsyncCallbackHandler
 from langchain_core.runnables import RunnableLambda
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from pydantic import Field, create_model
@@ -412,8 +413,14 @@ async def create_runtime(log):
         log.emit("mcp_connected", tools=sorted(tools))
 
         async def ask(agent, message):
-            result = await agent.ainvoke({"messages": [{"role": "user", "content": message}]},
-                                         config={"callbacks": [log], "recursion_limit": config.AGENT_LIMIT})
+            try:
+                result = await agent.ainvoke({"messages": [{"role": "user", "content": message}]},
+                                             config={"callbacks": [log], "recursion_limit": config.AGENT_LIMIT})
+            except GraphRecursionError:
+                # 워커가 도구를 한도까지 반복 호출한 경우(비교 실험 T09b에서 실제 발생): 그래프 전체를 멈추지 않고
+                # "확인 못 함"으로 보고 → 판정은 서버 판정표(verify)에 이미 있으므로 안내는 계속할 수 있음
+                log.emit("agent_limit", limit=config.AGENT_LIMIT)
+                return f"(워커 도구 반복 한도 {config.AGENT_LIMIT} 초과로 이 조사는 완료하지 못함. 추측하지 말 것)"
             return result["messages"][-1].text
 
         # 검사 갈래: 영역마다 그 영역의 검사 도구 1개만 쥔 시스템 워커 (도구 허용 목록 = 권한 최소화)
@@ -429,7 +436,7 @@ async def create_runtime(log):
             return await ask(area_agents[area], f"빌드 {build_id}를 {config.PLATFORMS[platform]}(platform={platform}) 기준으로 {label} 검사해 주세요.")
 
         policy_agent = create_agent(model, tools=[search_guideline], system_prompt=(
-            f"당신은 {config.POLICY_ROLE}입니다. 반드시 안내서를 검색해 관련 조항 번호와 요지를 세 줄 이내로 보고하세요. "
+            f"당신은 {config.POLICY_ROLE}입니다. 반드시 안내서를 검색해(검색은 최대 2회) 관련 조항 번호와 요지를 세 줄 이내로 보고하세요. "
             "관련 조항이 없으면 없다고 쓰세요. 안내문은 쓰지 마세요."))
         system_agent = create_agent(model, tools=[tools[n] for n in sorted(config.LOOKUP_TOOLS)], system_prompt=(
             f"당신은 {config.SYSTEM_ROLE}입니다. 도구로 조회한 값만 보고하세요. ID를 지어내지 말고 없으면 추가 정보가 필요하다고 쓰세요."))

@@ -46,7 +46,7 @@ analyze ─┬ handoff (요청 단계 이관)          ─┐
 | `config.py` | 역할, 검사 갈래, 이관 조건, 감정 축과 응대 지침 표(`choose_style`), 작성 규칙, 예문 |
 | `data/xr_release_guide.txt` | 출시 기준 안내서. 공식 기준을 **직접 요약·재구성**한 수업용 문서로, 원문이 아니다. 조항마다 출처와 확인일이 있다 |
 | `data/builds.json` | 가상 빌드 5건과 제출 이력 (직접 생성) |
-| `single_agent.py` · `experiment_b.py` | 싱글 에이전트 기준선과 싱글 vs 멀티 비교 실험 |
+| `single_agent.py` · `experiment_b.py` · `analyze_b.py` | 싱글 에이전트 기준선, 싱글 vs 멀티 비교 실험, 재채점·그래프 (그래프는 `requirements-analysis.txt` 추가 설치) |
 | `run_cases.py` | 테스트 사례를 실제 모델로 차례로 실행하고 요약 |
 | `test_*.py` | 키 없이 돌리는 시험 4종 |
 

@@ -11,6 +11,7 @@
 | 가상환경 | `xr_gate/.venv` (venv) · pip 25.0.1 | `py -3.12 -m venv .venv` |
 | 패키지 (직접 지정) | `xr_gate/requirements.txt` (ch9_starter 고정 버전 11개) | `pip install -r requirements.txt` 성공 |
 | 패키지 (전체 잠금) | `xr_gate/requirements-lock.txt` (113개, `pip freeze`) | — |
+| 분석 전용 패키지 | `xr_gate/requirements-analysis.txt` (matplotlib 3.10.7, 그래프용 · 에이전트 실행에는 불필요) | `analyze_b.py`에서 사용 |
 | 생성 모델 | `gemini-3.8-flash` (ch9_starter 기본값) | **실제 호출 미확인** |
 | 임베딩 모델 | `gemini-embedding-001` | **실제 호출 미확인** |
 | 인증 | Vertex AI 익스프레스 API 키 (`xr_gate/.env`, 저장소 제외) | 사용자 준비 |

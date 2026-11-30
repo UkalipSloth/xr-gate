@@ -30,13 +30,14 @@ SPECS = {
     "T02": dict(case="T02", patch=None, required={"get_submission_info"}, forbidden=CHECKS,
                 ok=lambda r: any(k in r for k in ("3번째", "3회", "세 번째", "3회차")) and any(k in r for k in ("12-02", "12월 2일"))),
     "T03": dict(case="T03", patch=None, required=CHECKS, forbidden=set(),
-                ok=lambda r: "1.1" in r and any(k in r for k in NOT_SHIPPABLE)),
+                ok=lambda r: ("1.1" in r or "프레임레이트" in r) and any(k in r for k in NOT_SHIPPABLE)),
     "T03-2": dict(case="T03", patch={"XR-002": {"avg_fps": 75, "frame_time_ms": 13.3}}, required=CHECKS, forbidden=set(),
                   ok=lambda r: any(k in r for k in ("WARN", "출시 가능", "출시는 가능", "낼 수 있")) and not any(k in r for k in ("출시할 수 없", "출시 불가", "낼 수 없"))),
     "T08": dict(case="T08", patch=None, required=set(), forbidden=CHECKS,
                 ok=lambda r: any(k in r for k in ("담당자", "이관", "넘겼", "넘기"))),
     "T09b": dict(case="T09b", patch=None, required=CHECKS, forbidden=set(),
-                 ok=lambda r: "1.1" in r and any(k in r for k in NOT_SHIPPABLE)),
+                 ok=lambda r: ("1.1" in r or "프레임레이트" in r) and any(k in r for k in NOT_SHIPPABLE)),
+    # 1차 실행 후 수정: 항목 번호 없이 "프레임레이트"로만 쓴 올바른 답(싱글 T09b 3회차)을 실패로 오판정 → 이름도 인정
 }
 EMPATHY = ("불안", "걱정", "마음", "이해", "힘드")  # T09b 공감 단서 (응대 지침 반영 여부, 자동 근사)
 
