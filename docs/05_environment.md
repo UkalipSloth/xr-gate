@@ -1,0 +1,79 @@
+# 구축 환경 (재현성 기록)
+
+기록일: 2026-11-30 · 실제 설치와 테스트로 확인한 값만 적는다.
+
+## 1. 확인된 환경
+
+| 항목 | 값 | 확인 방법 |
+|---|---|---|
+| OS | Windows 11 Home (10.0.26300) | `Get-CimInstance Win32_OperatingSystem` |
+| Python | **3.12.10** (64-bit) | `py -3.12 --version` |
+| 가상환경 | `xr_gate/.venv` (venv) · pip 25.0.1 | `py -3.12 -m venv .venv` |
+| 패키지 (직접 지정) | `xr_gate/requirements.txt` (ch9_starter 고정 버전 11개) | `pip install -r requirements.txt` 성공 |
+| 패키지 (전체 잠금) | `xr_gate/requirements-lock.txt` (113개, `pip freeze`) | — |
+| 생성 모델 | `gemini-3.8-flash` (ch9_starter 기본값) | **실제 호출 미확인** |
+| 임베딩 모델 | `gemini-embedding-001` | **실제 호출 미확인** |
+| 인증 | Vertex AI 익스프레스 API 키 (`xr_gate/.env`, 저장소 제외) | 사용자 준비 |
+
+**주요 패키지 버전 (lock 파일 발췌)**
+
+| 패키지 | 버전 |
+|---|---|
+| langchain | 1.4.5 |
+| langchain-core | 1.6.10 |
+| langgraph | 1.2.15 |
+| langchain-google-genai | 4.4.2 |
+| google-genai | 2.34.0 |
+| fastmcp | 4.1.0 |
+| mcp | 2.3.0 |
+| langchain-community | 0.4.2 |
+| langchain-text-splitters | 1.1.3 |
+| pymupdf | 1.28.2 |
+| pydantic | 2.13.5 |
+| python-dotenv | 1.2.4 |
+
+## 2. 설치·실행 순서 (다른 PC에서 그대로 따라 하기)
+
+`xr_gate` 폴더에서 아래 순서로 실행한다.
+
+1. 가상환경 만들기
+
+```powershell
+py -3.12 -m venv .venv
+```
+
+2. 패키지 설치 (똑같은 버전까지 맞추려면 `requirements.txt` 대신 `requirements-lock.txt`를 쓴다)
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+3. 키 없이 MCP 서버 시험
+
+```powershell
+.\.venv\Scripts\python.exe test_server.py
+```
+
+4. 키 없이 그래프 시험
+
+```powershell
+.\.venv\Scripts\python.exe test_graph.py
+```
+
+5. `.env.example`을 복사해 `.env`를 만들고 키를 넣은 뒤, 실제 모델로 한 건 실행 (요금 발생 가능)
+
+```powershell
+.\.venv\Scripts\python.exe project.py --case neutral
+```
+
+## 3. 시험 결과 기록
+
+| 날짜 | 대상 | 명령 | 결과 |
+|---|---|---|---|
+| 11-30 | ch9_starter 원본 | `test_server.py` | **PASS**: 실제 MCP 도구 목록·조회·없는 ID·기한/배송 조건 거절·요청 접수·빈 사유 거절 / 서버 규칙 단독 시험 4건 |
+| 11-30 | ch9_starter 원본 | `test_graph.py` | **PASS 7건**: 실제 그래프의 상태 전달·승인·거절·이관 (모의 응답, 실제 API 검증 아님) |
+| — | ch9_starter 원본 | `project.py --case neutral` | 미실행 (`.env` 필요) |
+
+## 4. 알려진 경고 (오류 아님)
+- `LangChainBetaWarning: langchain.mcp is in beta` — MCP 어댑터가 베타라는 안내다(ch9 README에 명시).
+- pip 새 버전 안내 — 재현성을 위해 pip는 올리지 않고 25.0.1을 유지한다.

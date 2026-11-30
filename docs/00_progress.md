@@ -32,7 +32,9 @@
 - [x] 계획서 Word 초안 v1 (`deliverables/계획서/…_초안.docx`, Word 기준 3페이지, 그림 `deliverables/figures/fig_plan_system.png`) — 이름 미기입
 - [x] 계획서 재검토(`docs/04_plan_review.md`) → 수정안 전부 반영한 초안 v2: Word 기준 **2페이지**, 계획서용 단순화 그림 `fig_plan_simple.png`(상세판 `fig_plan_system.png`은 논문용)
 - [x] 이름 기입: 정지원 (202378223, XR콘텐츠학과) → `deliverables/계획서/(정지원,202378223)인지감성AI에이전트 프로젝트 계획서.docx` (Word 기준 2페이지)
-- [ ] **다음: 사용자가 HWP 양식으로 옮겨 PDF 제출(12/04, 같은 파일명 .pdf) → 구현 1단계(구축 환경 + ch9_starter 원본 테스트)**
+- [ ] 사용자가 HWP 양식으로 옮겨 PDF 제출(12/04, 같은 파일명 .pdf)
+- [x] 구현 1단계 일부: `xr_gate/`(ch9_starter 복사본) + `.venv`(Python 3.12.10) + 고정 버전 설치 + 원본 `test_server.py`·`test_graph.py` PASS → `docs/05_environment.md`
+- [ ] **다음: `xr_gate/.env` 준비(사용자) → 원본 `project.py --case neutral` 실제 모델 1건 → 구현 2단계(mcp_server.py)**
 - 논문 파일명: `(기말고사)인지감성AI_논문보고서_202378223_정지원.pdf`
 - 마감: 계획서 **12/04**, 논문보고서 **12/10**(제출일과 별개) · 학번 202378223 · Python 3.12.10 확정
 - 역할 분담: 개발 보조 = Claude Code(과제 안내문 허용), 에이전트 실행 모델 = Gemini(수업 코드·배운 범위)
