@@ -86,6 +86,16 @@ class Log(AsyncCallbackHandler):
         self.echo = echo
         self.events = []
         self.started = {}
+        self.model_runs = set()  # 실제 모델 호출 run_id (같은 호출이 두 번 세어지지 않게)
+
+    def counts(self):
+        """실행 기록에서 센 호출 수 (9장 p.271 '호출 수'). 토큰·비용 측정은 아님."""
+        tool_names = [e["name"] for e in self.events if e["event"] == "tool_start"]
+        return {"model_calls": len(self.model_runs), "tool_calls": len(tool_names),
+                "mcp_or_rag_calls": sum(n not in ("ask_policy_agent", "ask_system_agent") for n in tool_names)}
+
+    async def on_chat_model_start(self, serialized, messages, *, run_id, **kwargs):
+        self.model_runs.add(str(run_id))
 
     def emit(self, event, **fields):
         row = {"event": event, **fields}
@@ -148,7 +158,7 @@ def build_graph(analyzer, area_worker, inspector, investigate, writer, log):
     """
     async def analyze(s):
         start = perf_counter()
-        r = await analyzer.ainvoke(s["message"])
+        r = await analyzer.ainvoke(s["message"], config={"callbacks": [log]})  # 모델 호출 수 기록용
         if r.emotion not in config.EMOTIONS:
             raise ValueError("분석 감정 라벨이 config.EMOTIONS에 없음")
         areas = [a for a in (r.areas or []) if a in config.AREAS] or list(config.AREAS)
@@ -452,7 +462,8 @@ async def run(args):
                 log.emit("finish", status="paused_memory_only", seconds=round(perf_counter()-start, 3))
                 return  # 프로세스 종료로 상태 소멸. 영구 대기 서비스가 아님
             out = await graph.ainvoke(Command(resume=args.decision), cfg)
-        log.emit("finish", status=out["status"], path=log.path_taken(), reply=out["reply"], seconds=round(perf_counter()-start, 3))
+        log.emit("finish", status=out["status"], path=log.path_taken(), **log.counts(), reply=out["reply"],
+                 seconds=round(perf_counter()-start, 3))
 
 
 if __name__ == "__main__":
