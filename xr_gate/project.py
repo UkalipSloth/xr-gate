@@ -26,7 +26,7 @@ from pydantic import Field, create_model
 from typing_extensions import TypedDict
 
 import config
-from rag_tools import search_policy
+from rag_tools import search_guideline
 
 
 class State(TypedDict):
@@ -144,7 +144,7 @@ async def create_runtime(log):
         if not system_tools:
             raise ValueError("허용한 MCP 조회 도구가 없음. 서버 도구명과 허용 목록을 맞추세요.")
         log.emit("mcp_connected", tools=[t.name for t in system_tools])
-        policy_agent = create_agent(model, tools=[search_policy], system_prompt=f"당신은 {config.POLICY_ROLE}입니다. 반드시 문서를 검색해 조항·출처를 세 줄 이내로 보고하세요. 관련 근거가 없으면 없다고 쓰세요. 사용자 안내문은 쓰지 마세요.")
+        policy_agent = create_agent(model, tools=[search_guideline], system_prompt=f"당신은 {config.POLICY_ROLE}입니다. 반드시 문서를 검색해 조항·출처를 세 줄 이내로 보고하세요. 관련 근거가 없으면 없다고 쓰세요. 사용자 안내문은 쓰지 마세요.")
         system_agent = create_agent(model, tools=system_tools, system_prompt=f"당신은 {config.SYSTEM_ROLE}입니다. 도구로 조회한 값만 보고하세요. ID를 지어내지 말고 없으면 추가 정보가 필요하다고 쓰세요. 요청을 접수하지 마세요.")
 
         async def ask(agent, message):

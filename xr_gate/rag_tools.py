@@ -1,4 +1,4 @@
-"""학생 수정 ②: 문서·검색 도구 설명. 8장 policy_rag.py와 같은 RAG 구조."""
+"""XR-Gate 문서 검색 (9장 rag_tools.py 수정): 출시 기준 안내서를 조항 단위로 나눠 검색. 8장 policy_rag.py와 같은 RAG 구조."""
 from functools import lru_cache
 from pathlib import Path
 import re
@@ -52,12 +52,13 @@ def build_store():
 
 
 @tool
-def search_policy(query: str) -> str:
-    """한빛몰 문서에서 환불·교환·배송·응대 규정을 검색한다. 규정 근거가 필요한 답변 전에 사용한다."""  # [수정] 문서 주제
+def search_guideline(query: str) -> str:
+    """XR 출시 기준 안내서에서 Meta Quest·Android XR의 성능·안정성, 시각 안전(점멸), 편안함(멀미) 기준과 판정 등급, 이관 기준, 응대 원칙 조항을 검색한다. 기준 근거가 필요한 답변 전에 사용한다."""
     found = build_store().similarity_search(query, k=config.TOP_K)
     parts = []
     for d in found:
         name = Path(d.metadata.get("source", str(config.DOC_FILE))).stem
         page = f" {d.metadata['page'] + 1}쪽" if "page" in d.metadata else ""
-        parts.append(f"[{name}{page}] {d.page_content}")
+        article = f" {d.metadata['article']}조" if "article" in d.metadata else ""
+        parts.append(f"[{name}{page}{article}] {d.page_content}")
     return "\n\n".join(parts) or "검색 결과 없음"

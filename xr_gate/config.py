@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parent
 SERVICE = "한빛몰 CS"  # [수정] 서비스 이름
 MODEL = "gemini-3.8-flash"  # 기존 교안 값. 계정에서 사용 가능한지 먼저 확인
 EMBED_MODEL = "gemini-embedding-001"
-DOC_FILE = ROOT / "data/cs_policy_manual.pdf"  # [수정] 내 문서
+DOC_FILE = ROOT / "data/xr_release_guide.txt"  # XR-Gate 출시 기준 안내서 (공식 기준 요약·재구성, 조항 형식)
 TOP_K = 3  # 9장은 조항 단위 분할. 크기·겹침 설정을 사용하지 않음
 
 POLICY_ROLE = "환불·교환·배송·응대 규정을 찾는 담당"  # [수정]
