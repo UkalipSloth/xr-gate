@@ -31,7 +31,9 @@
 - [x] 설계 v0.4 (`docs/02_architecture.md`): 검사 영역 성능/시각 안전/편안함, Quest + Android XR, CRITICAL → 이관, 검사는 시스템 워커가, 영역 갈래 라우팅, 검수 반복 제거, 마감 임박도 추가. 플랫폼 기준은 11-30 공식 페이지로 확인
 - [x] 계획서 Word 초안 v1 (`deliverables/계획서/…_초안.docx`, Word 기준 3페이지, 그림 `deliverables/figures/fig_plan_system.png`) — 이름 미기입
 - [x] 계획서 재검토(`docs/04_plan_review.md`) → 수정안 전부 반영한 초안 v2: Word 기준 **2페이지**, 계획서용 단순화 그림 `fig_plan_simple.png`(상세판 `fig_plan_system.png`은 논문용)
-- [ ] **다음: 이름 기입 → HWP 양식으로 옮겨 PDF 제출(12/04, 파일명 `(이름,202378223)인지감성AI에이전트 프로젝트 계획서.pdf`) → 구현 1단계(구축 환경 + ch9_starter 원본 테스트)**
+- [x] 이름 기입: 정지원 (202378223, XR콘텐츠학과) → `deliverables/계획서/(정지원,202378223)인지감성AI에이전트 프로젝트 계획서.docx` (Word 기준 2페이지)
+- [ ] **다음: 사용자가 HWP 양식으로 옮겨 PDF 제출(12/04, 같은 파일명 .pdf) → 구현 1단계(구축 환경 + ch9_starter 원본 테스트)**
+- 논문 파일명: `(기말고사)인지감성AI_논문보고서_202378223_정지원.pdf`
 - 마감: 계획서 **12/04**, 논문보고서 **12/10**(제출일과 별개) · 학번 202378223 · Python 3.12.10 확정
 - 역할 분담: 개발 보조 = Claude Code(과제 안내문 허용), 에이전트 실행 모델 = Gemini(수업 코드·배운 범위)
 - [ ] 이후: config → mcp_server → RAG 문서 → project.py → 테스트 T01~T11 → 보고서
