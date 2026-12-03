@@ -136,6 +136,18 @@ py -3.12 -m venv .venv
 
 **시스템 값을 바꿔 결론이 바뀌는지 보기**: `data/builds.json`에서 XR-002의 `"avg_fps": 65`를 `75`로, `"frame_time_ms": 15.4`를 `13.3`으로 바꾸고 T03을 다시 실행한다. 종합 판정이 FAIL에서 WARN으로 바뀐다. 확인한 뒤에는 원래 값으로 되돌린다.
 
+**데모 영상 촬영용 실행기** (`demo.py`, 과제가 요구한 세 장면)
+
+| 명령 | 장면 |
+|---|---|
+| `.\.venv\Scripts\python.exe demo_preflight.py` | 촬영 전 점검 (요금 없음): 버전·키 유무(값은 출력 안 함)·builds.json 원래 값·키 없는 시험 4종 |
+| `.\.venv\Scripts\python.exe demo.py 1 --rehearse` | 모델 없이 리허설 (요금 없음). `1`·`2`·`3` 모두 가능 |
+| `.\.venv\Scripts\python.exe demo.py 1` | 장면 1: RAG + MCP + 감정 응대 + **사람이 직접 승인 입력**(a/r), 이어서 검사 우회 요구 → 이관 |
+| `.\.venv\Scripts\python.exe demo.py 2` | 장면 2: 같은 질문을 XR-002 원래 값(65fps)과 바꾼 값(75fps)으로 두 번 실행 → FAIL이 WARN으로. 끝나면 builds.json 자동 복구 |
+| `.\.venv\Scripts\python.exe demo.py 3` | 장면 3: 같은 질문에 감정 표현만 더해 두 번 실행 → 판정표 동일, 응대 지침만 다름 |
+
+화면에는 노드·[RAG]·[MCP]·감정 추정·서버 판정·응대 지침이 색으로 구분되어 나오고, 원본 로그는 `results/`에 그대로 남는다. 승인·이관은 모사다.
+
 ## 5. 검증 결과와 알려진 한계
 
 - 실제 모델 실행 기록: [`../docs/06_test_log.md`](../docs/06_test_log.md). T01~T10을 18회 실행했고 모두 기대 경로로 끝났다.
