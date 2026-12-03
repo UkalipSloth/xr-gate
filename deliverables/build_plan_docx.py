@@ -1,9 +1,10 @@
 """프로젝트 계획서 Word 초안 생성기 (양식: 인지감성 AI에이전트 프로젝트 계획서).
 
 실행: python build_plan_docx.py
-출력: deliverables/계획서/(정지원,202378223)인지감성AI에이전트 프로젝트 계획서.docx
+출력: deliverables/계획서/(정지원)인지감성AI에이전트 프로젝트 계획서.docx
 사용자가 내용을 원본 HWP 양식에 옮겨 붙인 뒤 PDF로 변환한다. 안내 문구·예시는 넣지 않는다.
 """
+import os
 from pathlib import Path
 
 from docx import Document
@@ -17,7 +18,7 @@ OUT_DIR = HERE / "계획서"
 OUT_DIR.mkdir(exist_ok=True)
 FIG = HERE / "figures" / "fig_plan_simple.png"
 
-STUDENT_ID = "202378223"
+STUDENT_ID = os.environ.get("STUDENT_ID", "학번")  # 학번은 공개 저장소에 두지 않음
 NAME = "정지원"
 FONT = "맑은 고딕"
 
