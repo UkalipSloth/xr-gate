@@ -259,7 +259,7 @@ def load_content():
     tail = [("h1", "Ⅴ. 결  론")] + blocks_from_md(sec["Ⅴ. 결론"])
     tail += [("h1", "References")] + [("ref", clean(l)) for l in sec["References"].splitlines() if l.startswith("[")]
     tail += [("h1", "AI 활용 내역")] + blocks_from_md(sec["AI 활용 내역"])
-    tail += [("h1", "데모 유튜브 링크"), ("link", "(데모 영상 제작 후 추가)")]
+    tail += [("h1", "데모 유튜브 링크"), ("link", "https://youtu.be/vMJPRgpb-QU")]
     tail += [("h1", "소스코드 깃허브 링크"), ("link", "https://github.com/UkalipSloth/xr-gate")]
     return content + tail, clean(abstract.group(1)), clean(abstract.group(2))
 
