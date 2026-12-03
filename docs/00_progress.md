@@ -31,7 +31,7 @@
 - [x] 설계 v0.4 (`docs/02_architecture.md`): 검사 영역 성능/시각 안전/편안함, Quest + Android XR, CRITICAL → 이관, 검사는 시스템 워커가, 영역 갈래 라우팅, 검수 반복 제거, 마감 임박도 추가. 플랫폼 기준은 11-30 공식 페이지로 확인
 - [x] 계획서 Word 초안 v1 (`deliverables/계획서/…_초안.docx`, Word 기준 3페이지, 그림 `deliverables/figures/fig_plan_system.png`) — 이름 미기입
 - [x] 계획서 재검토(`docs/04_plan_review.md`) → 수정안 전부 반영한 초안 v2: Word 기준 **2페이지**, 계획서용 단순화 그림 `fig_plan_simple.png`(상세판 `fig_plan_system.png`은 논문용)
-- [x] 이름 기입: 정지원 (202378223, XR콘텐츠학과) → `deliverables/계획서/(정지원,202378223)인지감성AI에이전트 프로젝트 계획서.docx` (Word 기준 2페이지)
+- [x] 이름 기입: 정지원 (XR콘텐츠학과) → `deliverables/계획서/(정지원)인지감성AI에이전트 프로젝트 계획서.docx` (Word 기준 2페이지)
 - [ ] 사용자가 HWP 양식으로 옮겨 PDF 제출(12/04, 같은 파일명 .pdf)
 - [x] 구현 1단계 일부: `xr_gate/`(ch9_starter 복사본) + `.venv`(Python 3.12.10) + 고정 버전 설치 + 원본 `test_server.py`·`test_graph.py` PASS → `docs/05_environment.md`
 - [x] 구현 2단계: `xr_gate/mcp_server.py`(도구 6개, 판정 6종 서버 계산) + `data/builds.json`(가상 빌드 5건) + `test_server.py` PASS
@@ -47,8 +47,8 @@
 - [x] 부가 B 비교 실험: 6사례×3회. 멀티 17/18(워커 반복 한도 오류 1), 싱글 18/18, 모델 호출 9.3 vs 2.9, 시간 57.6s vs 27.5s → `docs/07_experiment_b.md`
   - 조치: 워커 한도 초과를 잡아 그래프 계속 진행, 문서 워커 검색 최대 2회 (재실험 미확인)
 - [ ] **다음: 논문 보고서 Word 초안(12/10) → 제출용 공개 저장소 → (마지막) 데모 리허설·녹화**
-- 논문 파일명: `(기말고사)인지감성AI_논문보고서_202378223_정지원.pdf`
-- 마감: 계획서 **12/04**, 논문보고서 **12/10**(제출일과 별개) · 학번 202378223 · Python 3.12.10 확정
+- 논문 파일명: `(기말고사)인지감성AI_논문보고서_학번_정지원.pdf`
+- 마감: 계획서 **12/04**, 논문보고서 **12/10**(제출일과 별개) · Python 3.12.10 확정
 - 역할 분담: 개발 보조 = Claude Code(과제 안내문 허용), 에이전트 실행 모델 = Gemini(수업 코드·배운 범위)
 - [ ] 이후: config → mcp_server → RAG 문서 → project.py → 테스트 T01~T11 → 보고서
 
