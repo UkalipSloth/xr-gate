@@ -16,7 +16,7 @@ DRAFT = HERE.parent / "draft"
 FIGS = HERE.parent / "figures"
 HP = "http://www.hancom.co.kr/hwpml/2011/paragraph"
 HC = "http://www.hancom.co.kr/hwpml/2011/core"
-NS = {"hp": HP, "hc": HC}
+NS = {"hp": HP, "hc": HC, "hh": "http://www.hancom.co.kr/hwpml/2011/head"}
 q = lambda tag: f"{{{HP}}}{tag}"
 
 COL_W = 22960          # 한 단 너비 (HWPUNIT, 샘플 lineseg horzsize)
@@ -28,15 +28,24 @@ S = dict(
     h2=("8", "12", "59"),                              # HY견고딕 8.5pt
     body=("9", "3", "32"),                             # 바탕 9.1pt, 첫 줄 들여쓰기, 양쪽 정렬
     blank=("12", "0", "3"),
+    gap=("12", "0", "80"),                             # 표·그림 앞뒤의 작은 간격 (4.5pt 빈 줄)
     fig=("32", "0", "52"),                             # 가운데
     figcap=("25", "0", ("66", "46")),                  # 돋움 8.5 bold + 보통
     tblcap=("6", "13", ("38", "47")),
     ref=("29", "0", "40"),                             # 내어쓰기
     link=("39", "0", "50"),
 )
-CELL_HEAD = dict(bf="22", para="22", style="20", char="38")   # 회색 바탕, 가운데, 돋움 8.5 bold
-CELL_BODY = dict(bf="21", para="6", style="13", char="22")    # 좌우 선 없음, 왼쪽, 돋움 8pt
-CELL_BODY_C = dict(CELL_BODY, para="22", style="20")          # 짧은 값은 가운데
+DRAFT_VER = "v3"
+# 표: 논문에서 흔히 쓰는 3선 표(위·아래 굵은 선, 머리 아래 선, 세로선 없음). borderFill 24~27은 header.xml에 새로 추가
+BF_NEW = {
+    "24": ("0.4 mm", "#000000", "0.12 mm", "#000000", "#E8E8E8"),   # 머리 행: 위 굵게, 아래 보통, 회색 바탕
+    "25": ("0.12 mm", "#000000", "0.1 mm", "#B4B4B4", None),        # 본문 첫 행: 위는 머리 아래 선과 겹침
+    "26": ("0.1 mm", "#B4B4B4", "0.1 mm", "#B4B4B4", None),         # 본문 중간 행: 옅은 회색 행 구분선
+    "27": ("0.1 mm", "#B4B4B4", "0.4 mm", "#000000", None),         # 마지막 행: 아래 굵게
+}
+CELL_HEAD = dict(bf="24", para="22", style="20", char="38")   # 가운데, 돋움 8.5 bold
+CELL_BODY = dict(bf="26", para="6", style="13", char="22")    # 왼쪽, 돋움 8pt
+CELL_BODY_C = dict(CELL_BODY, para="22", style="20")          # 짧은 값만 있는 열은 가운데
 
 TITLE_KR = "출시 마감 불안을 고려하는 멀티플랫폼 XR 출시 기준 사전검수 인지감성 멀티 에이전트"
 TITLE_EN = ("A Cognitive-Affective Multi-Agent System for Pre-Release Checks of Multi-Platform XR Apps "
@@ -110,19 +119,31 @@ def cell(style, text, col, row, width):
     etree.SubElement(tc, q("cellAddr"), colAddr=str(col), rowAddr=str(row))
     etree.SubElement(tc, q("cellSpan"), colSpan="1", rowSpan="1")
     etree.SubElement(tc, q("cellSz"), width=str(width), height="1000")
-    etree.SubElement(tc, q("cellMargin"), left="283", right="283", top="113", bottom="113")
+    etree.SubElement(tc, q("cellMargin"), left="340", right="340", top="130", bottom="130")
     return tc
 
 
+def text_em(t):
+    return sum(1 if ord(c) >= 0x1100 else (0.33 if c == " " else 0.55) for c in t)
+
+
 def col_widths(rows, total):
+    """열 너비: 짧은 열은 줄바꿈 없이 딱 맞게, 남는 너비는 긴 문장 열에 나눠 준다."""
     n = len(rows[0])
-    need = []
-    for j in range(n):
-        longest = max(len(r[j]) for r in rows)
-        need.append(min(max(longest, 3), 28))
-    s = sum(need)
-    w = [max(int(total * x / s), 2200) for x in need]
-    w[-1] += total - sum(w)
+    pad = 760
+    natural = [max(max(text_em(r[j]) * 800 for r in rows[1:]), text_em(rows[0][j]) * 850) + pad for j in range(n)]
+    if sum(natural) <= total:
+        return [int(x * total / sum(natural)) for x in natural[:-1]] + [total - sum(int(x * total / sum(natural)) for x in natural[:-1])]
+    short = [j for j in range(n) if natural[j] <= total * 0.24]
+    w = [0] * n
+    for j in short:
+        w[j] = int(natural[j])
+    rest = [j for j in range(n) if j not in short]
+    left = total - sum(w)
+    weight = {j: (natural[j] * sum(text_em(r[j]) for r in rows)) ** 0.5 for j in rest}
+    for j in rest:
+        w[j] = int(left * weight[j] / sum(weight.values()))
+    w[rest[-1]] += total - sum(w)
     return w
 
 
@@ -133,7 +154,7 @@ def table(rows):
     r = etree.SubElement(p, q("run"), charPrIDRef="52")
     tbl = etree.SubElement(r, q("tbl"), id=new_id(), zOrder=next_z(), numberingType="TABLE", textWrap="TOP_AND_BOTTOM",
                            textFlow="BOTH_SIDES", lock="0", dropcapstyle="None", pageBreak="CELL", repeatHeader="1",
-                           rowCnt=str(len(rows)), colCnt=str(len(widths)), cellSpacing="0", borderFillIDRef="8",
+                           rowCnt=str(len(rows)), colCnt=str(len(widths)), cellSpacing="0", borderFillIDRef="1",
                            noAdjust="0")
     etree.SubElement(tbl, q("sz"), width=str(total), widthRelTo="ABSOLUTE", height=str(1000 * len(rows)),
                      heightRelTo="ABSOLUTE", protect="0")
@@ -141,14 +162,17 @@ def table(rows):
                      holdAnchorAndSO="0", vertRelTo="PARA", horzRelTo="PARA", vertAlign="TOP", horzAlign="LEFT",
                      vertOffset="0", horzOffset="0")
     etree.SubElement(tbl, q("outMargin"), left="0", right="0", top="0", bottom="0")
-    etree.SubElement(tbl, q("inMargin"), left="283", right="283", top="113", bottom="113")
+    etree.SubElement(tbl, q("inMargin"), left="340", right="340", top="170", bottom="170")
+    center = [max(len(r[j]) for r in rows[1:]) <= 12 for j in range(len(widths))]   # 열 단위로 정렬을 맞춤
     for i, row in enumerate(rows):
         tr = etree.SubElement(tbl, q("tr"))
+        last = i == len(rows) - 1
         for j, text in enumerate(row):
             if i == 0:
                 st = CELL_HEAD
             else:
-                st = CELL_BODY_C if len(text) <= 8 else CELL_BODY
+                st = dict(CELL_BODY_C if center[j] else CELL_BODY)
+                st["bf"] = "27" if last else ("25" if i == 1 else "26")
             tr.append(cell(st, text, j, i, widths[j]))
     etree.SubElement(r, q("t"))
     return p
@@ -206,7 +230,7 @@ class Pictures:
 
 
 FIG_FILES = {1: "fig1_langgraph.png", 2: "fig2_approval_handoff.png", 3: "fig3_emotion_pair.png", 4: "fig4_experiment_b.png"}
-FIG_MAX_H = {1: 24000, 3: 17000}
+FIG_MAX_H = {1: 17000, 2: 9000, 3: 12500, 4: 16000}
 
 
 # ---------------- 초안 읽기 ----------------
@@ -245,7 +269,7 @@ def blocks_from_md(text):
 
 
 def load_content():
-    files = sorted(DRAFT.glob("0*_v1.md"))
+    files = sorted(DRAFT.glob(f"0*_{DRAFT_VER}.md"))
     content = []
     for f in files[:4]:
         content += blocks_from_md(f.read_text(encoding="utf-8"))
@@ -259,9 +283,31 @@ def load_content():
     tail = [("h1", "Ⅴ. 결  론")] + blocks_from_md(sec["Ⅴ. 결론"])
     tail += [("h1", "References")] + [("ref", clean(l)) for l in sec["References"].splitlines() if l.startswith("[")]
     tail += [("h1", "AI 활용 내역")] + blocks_from_md(sec["AI 활용 내역"])
-    tail += [("h1", "데모 유튜브 링크"), ("link", "(데모 영상 제작 후 추가)")]
+    tail += [("h1", "데모 유튜브 링크"), ("link", "https://youtu.be/vMJPRgpb-QU")]
     tail += [("h1", "소스코드 깃허브 링크"), ("link", "https://github.com/UkalipSloth/xr-gate")]
     return content + tail, clean(abstract.group(1)), clean(abstract.group(2))
+
+
+def add_border_fills(xml):
+    hdr = etree.fromstring(xml)
+    bfs = hdr.find(".//hh:borderFills", namespaces=NS)
+    HH = bfs.tag.split("}")[0][1:]
+    hc = "http://www.hancom.co.kr/hwpml/2011/core"
+    for bid, (tw, tc_, bw, bc, fill) in BF_NEW.items():
+        bf = etree.SubElement(bfs, f"{{{HH}}}borderFill", id=bid, threeD="0", shadow="0", centerLine="NONE",
+                              breakCellSeparateLine="0")
+        etree.SubElement(bf, f"{{{HH}}}slash", type="NONE", Crooked="0", isCounter="0")
+        etree.SubElement(bf, f"{{{HH}}}backSlash", type="NONE", Crooked="0", isCounter="0")
+        etree.SubElement(bf, f"{{{HH}}}leftBorder", type="NONE", width="0.1 mm", color="#000000")
+        etree.SubElement(bf, f"{{{HH}}}rightBorder", type="NONE", width="0.1 mm", color="#000000")
+        etree.SubElement(bf, f"{{{HH}}}topBorder", type="SOLID", width=tw, color=tc_)
+        etree.SubElement(bf, f"{{{HH}}}bottomBorder", type="SOLID", width=bw, color=bc)
+        etree.SubElement(bf, f"{{{HH}}}diagonal", type="SOLID", width="0.1 mm", color="#000000")
+        if fill:
+            fb = etree.SubElement(bf, f"{{{hc}}}fillBrush")
+            etree.SubElement(fb, f"{{{hc}}}winBrush", faceColor=fill, hatchColor="#000000", alpha="0")
+    bfs.set("itemCnt", str(len(bfs)))
+    return etree.tostring(hdr, xml_declaration=True, encoding="UTF-8", standalone=True)
 
 
 # ---------------- 조립 ----------------
@@ -292,6 +338,7 @@ def build(template, out):
 
     pics = Pictures()
     first_h1 = True
+    prev = None
     for kind, val in content:
         if kind == "h1":
             if first_h1:            # 샘플의 'Ⅰ. 서  론' 문단을 그대로 씀
@@ -301,21 +348,28 @@ def build(template, out):
             sec.append(para("h1", val))
             sec.append(para("blank"))
         elif kind == "h2":
+            if prev not in ("h1",):
+                sec.append(para("gap"))
             sec.append(para("h2", val))
-            sec.append(para("blank"))
         elif kind == "body":
             sec.append(para("body", val))
         elif kind == "figure":
+            sec.append(para("gap"))
             sec.append(pics.add(FIGS / FIG_FILES[val], FIG_MAX_H.get(val)))
         elif kind in ("figcap", "tblcap"):
+            if kind == "tblcap" and prev != "tblcap":
+                sec.append(para("gap"))
             sec.append(caption(kind, val))
+            if kind == "figcap" and val.startswith("Fig."):
+                sec.append(para("gap"))
         elif kind == "table":
             sec.append(table(val))
-            sec.append(para("blank"))
+            sec.append(para("gap"))
         elif kind == "ref":
             sec.append(para("ref", val))
         elif kind == "link":
             sec.append(para("link", val))
+        prev = kind
 
     # 쓰지 않는 샘플 그림 제거, 새 그림 추가
     used = set(sec.xpath("//hc:img/@binaryItemIDRef", namespaces=NS))
@@ -336,6 +390,8 @@ def build(template, out):
                 continue
             if info.filename == "Contents/section0.xml":
                 data = etree.tostring(sec, xml_declaration=True, encoding="UTF-8", standalone=True)
+            elif info.filename == "Contents/header.xml":
+                data = add_border_fills(zin.read(info.filename))
             elif info.filename == "Contents/content.hpf":
                 data = etree.tostring(hpf, xml_declaration=True, encoding="UTF-8", standalone=True)
             else:

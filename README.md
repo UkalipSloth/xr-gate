@@ -8,6 +8,8 @@
 > 원칙: **감정은 말투를 바꾸고, 신호(위험 판단)는 경로를 바꾼다.**
 > 판정은 MCP 서버 코드가 계산하고, 개발자의 감정은 안내 순서·길이·다음 행동에만 반영한다.
 
+**데모 영상**: https://youtu.be/vMJPRgpb-QU (10분 40초, 한국어 자막 · 모델 응답을 기다리는 구간은 빨리 감기로 표시 · 편집 스크립트 [`deliverables/demo/build_demo_video.py`](deliverables/demo/build_demo_video.py))
+
 ---
 
 ## 무엇을 하나
