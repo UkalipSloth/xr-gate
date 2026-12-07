@@ -5,7 +5,7 @@ from matplotlib.patches import Rectangle
 from common import *
 OUT = Path(__file__).resolve().parent / "v2"
 items = ["1.1 프레임레이트", "1.2 크래시", "2.1 점멸 빈도", "2.2 점멸 경고", "3.1 강제 회전", "3.2 이동 선택지", "종합 판정"]
-cols = ["T03\nQuest\n65fps", "T03-2\nQuest\n75fps (값 변경)", "T03-3\nAndroid XR\n65fps"]
+cols = ["T03\nQuest\n65 fps", "T03-2\nQuest\n75 fps (값 변경)", "T03-3\nAndroid XR\n65 fps"]
 V = [["FAIL", "PASS", "PASS", "PASS", "WARN", "PASS", "FAIL"],
      ["PASS", "PASS", "PASS", "PASS", "WARN", "PASS", "WARN"],
      ["FAIL", "PASS", "PASS", "PASS", "FAIL", "N_A", "FAIL"]]

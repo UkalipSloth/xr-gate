@@ -35,7 +35,7 @@ S = dict(
     ref=("29", "0", "40"),                             # 내어쓰기
     link=("39", "0", "50"),
 )
-DRAFT_VER = "v4"
+DRAFT_VER = "v7"
 # 표: 논문에서 흔히 쓰는 3선 표(위·아래 굵은 선, 머리 아래 선, 세로선 없음). borderFill 24~27은 header.xml에 새로 추가
 BF_NEW = {
     "24": ("0.4 mm", "#000000", "0.12 mm", "#000000", "#E8E8E8"),   # 머리 행: 위 굵게, 아래 보통, 회색 바탕
@@ -229,7 +229,7 @@ class Pictures:
         return p
 
 
-FIG_FILES = {1: "v2/fig_graph.png", 2: "v2/fig_style.png", 3: "v2/fig_value.png", 4: "fig2_approval_handoff.png",
+FIG_FILES = {1: "v2/fig_graph.png", 2: "v2/fig_style.png", 3: "v2/fig_value.png", 4: "v2/fig_paths.png",
              5: "fig3_emotion_pair.png", 6: "v2/fig_compare.png"}
 FIG_MAX_H = {1: 21000, 2: 16000, 3: 13000, 4: 9000, 5: 12500, 6: 21000}
 
