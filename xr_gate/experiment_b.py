@@ -1,4 +1,4 @@
-"""부가요소 B — 싱글 vs 멀티 비교 실험 (9장 p.271). 실제 모델 호출(요금 발생 가능).
+"""싱글 vs 멀티 비교 실험. 실제 모델 호출(요금 발생 가능).
 
 실행: .venv\\Scripts\\python.exe experiment_b.py [반복 횟수=3]
 - 같은 입력 6개(T01·T02·T03·T03-2·T08·T09b)를 멀티(project.py)와 싱글(single_agent.py)로 번갈아 실행

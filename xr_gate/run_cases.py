@@ -1,7 +1,7 @@
 """실제 모델로 테스트 사례를 한 건씩 차례로 실행하고 요약한다 (요금 발생 가능).
 
 실행: .venv\\Scripts\\python.exe run_cases.py [사례ID ...]   (생략하면 아래 PLAN 전체)
-각 사례는 project.py를 별도 프로세스로 실행한다 → 사례마다 MCP 서버·가상 DB가 초기 상태에서 시작 (9장 p.244).
+각 사례는 project.py를 별도 프로세스로 실행한다 → 사례마다 MCP 서버·가상 DB가 초기 상태에서 시작.
 T03-2는 data/builds.json의 XR-002 값을 잠시 바꿔 실행한 뒤 반드시 원래대로 되돌린다.
 결과 요약: results/summary_<시각>.json  (원본 로그는 results/<실행ID>.jsonl)
 """

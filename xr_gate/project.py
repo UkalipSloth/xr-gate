@@ -1,13 +1,13 @@
 """XR-Gate — 출시 마감에 쫓기는 XR 개발자의 불안을 고려하는 출시 전 안전·인증 사전검수 멀티 에이전트.
 
-9장 ch9_starter project.py(8장 블록 C 기반)를 확장. 실행 방법은 README 참조.
+ch9_starter의 project.py를 출발점으로 확장. 실행 방법은 README 참조.
 
-바깥 그래프(코드가 갈림길을 정함, 6장)
+바깥 그래프(코드가 갈림길을 정함)
   analyze ─┬ handoff(요청 단계 이관) / ask_info(정보 요청) / research(문서만·시스템만)
            └ dispatch ⇄ area_performance · area_visual_safety · area_comfort   (검사 갈래: 시스템 워커 + MCP 도구 1개)
              → verify(서버 판정표를 코드가 직접 대조, 누락 영역 1회 재검사)
                ┬ escalate(CRITICAL 이관) / ask_info(자료 없음·없는 ID) / research
-  research(감독 → 문서 워커·시스템 워커, 8장) → select_style(부가 A, 코드) → write(작성 + 응답 후 규칙 가드레일) → approve(interrupt)
+  research(감독 → 문서 워커·시스템 워커) → select_style(코드) → write(작성 + 응답 후 규칙 가드레일) → approve(interrupt)
 
 원칙: 판정은 MCP 서버 코드가 계산하고, 답변의 판정표도 코드가 끼워 넣는다. 감정은 설명 방식만 바꾼다.
 감정 분석은 추정이며, 이관·승인은 모사다(실제 통보·제출 없음).
@@ -90,7 +90,7 @@ class Log(AsyncCallbackHandler):
         self.model_runs = set()  # 실제 모델 호출 run_id (같은 호출이 두 번 세어지지 않게)
 
     def counts(self):
-        """실행 기록에서 센 호출 수 (9장 p.271 '호출 수'). 토큰·비용 측정은 아님."""
+        """실행 기록에서 센 호출 수 . 토큰·비용 측정은 아님."""
         tool_names = [e["name"] for e in self.events if e["event"] == "tool_start"]
         return {"model_calls": len(self.model_runs), "tool_calls": len(tool_names),
                 "mcp_or_rag_calls": sum(n not in ("ask_policy_agent", "ask_system_agent") for n in tool_names)}
@@ -143,7 +143,7 @@ NEGATIONS = ("않", "없", "못", "아닙", "아니")  # "통과를 보장하지
 
 
 def apply_guardrail(text):
-    """응답 후 규칙 가드레일(4장 4-3 규칙 기반): 금지 표현이 든 문장을 빼고 고정 문장으로 대신함.
+    """응답 후 규칙 가드레일(규칙 기반): 금지 표현이 든 문장을 빼고 고정 문장으로 대신함.
 
     금지 표현 뒤에 부정어가 붙은 문장(예: "통과를 보장하지 않습니다")은 약속이 아니므로 남긴다.
     반환: (고친 글, 적중한 금지 표현, 빠진 문장)
@@ -237,7 +237,7 @@ def build_graph(analyzer, area_worker, inspector, investigate, writer, log):
         return area_node
 
     async def verify(s):
-        """응답 후 검사: 워커의 말이 아니라 서버 판정표를 코드가 직접 확인 (7장 블록 A 방식의 직접 호출)."""
+        """응답 후 검사: 워커의 말이 아니라 서버 판정표를 코드가 직접 확인 (직접 호출)."""
         report = await inspector.report(s["build_id"], s["platform"])
         log.emit("node", name="verify")
         if "error" in report:
@@ -308,7 +308,7 @@ def build_graph(analyzer, area_worker, inspector, investigate, writer, log):
             situation.append(f"{s['submission_count']}번째 제출")
         if s.get("fixed_since_last"):
             situation.append(f"지난 제출 대비 새로 통과: {', '.join(s['fixed_since_last'])}")
-        # 사실 근거와 응대 지침을 별도 구획으로 전달 (9장). 판정표는 아래에서 코드가 그대로 붙임
+        # 사실 근거와 응대 지침을 별도 구획으로 전달. 판정표는 아래에서 코드가 그대로 붙임
         prompt = (f"[판정표: 서버 계산, 바꾸거나 다시 쓰지 말 것]\n{table or '(빌드 검사 없음)'}"
                   f"\n\n[조사 근거: 안내서 조항·시스템 조회]\n{s.get('facts', '')}"
                   f"\n\n[상황 사실: 시스템 값]\n{'; '.join(situation) or '없음'}"
@@ -342,7 +342,7 @@ def build_graph(analyzer, area_worker, inspector, investigate, writer, log):
     b.add_conditional_edges("analyze", route_analyze, ["handoff", "ask_info", "dispatch", "research"])
     b.add_conditional_edges("dispatch", route_dispatch, list(AREA_NODE.values()) + ["verify"])
     for node in AREA_NODE.values():
-        b.add_edge(node, "dispatch")  # 영역마다 dispatch로 복귀 (반복, 6장 C)
+        b.add_edge(node, "dispatch")  # 영역마다 dispatch로 복귀 (반복)
     b.add_conditional_edges("verify", route_verify, ["dispatch", "escalate", "ask_info", "research"])
     for name in ("handoff", "ask_info", "escalate"):
         b.add_edge(name, END)

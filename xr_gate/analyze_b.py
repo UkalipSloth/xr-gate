@@ -1,4 +1,4 @@
-"""부가요소 B 결과 재채점·집계·그래프 (모델 호출 없음).
+"""싱글 vs 멀티 비교 실험 결과 재채점·집계·그래프 (모델 호출 없음).
 
 실행: .venv\\Scripts\\python.exe analyze_b.py results/experiment_b_<시각>.json
 - 저장된 답변·도구 기록을 현재 experiment_b.SPECS로 다시 채점 (채점 기준을 고친 경우 재실행 없이 반영)
