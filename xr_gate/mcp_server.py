@@ -1,8 +1,8 @@
-"""XR-Gate MCP 서버 — 가상 빌드 DB와 출시 기준 판정 (9장 ch9_starter mcp_server.py를 내 주제로 수정).
+"""XR-Gate MCP 서버 — 가상 빌드 DB와 출시 기준 판정 (ch9_starter의 mcp_server.py를 출발점으로 새로 구현).
 
 직접 실행하지 않음. project.py 또는 test_server.py가 실제 MCP 연결(stdio)로 띄움.
 
-설계 원칙 (9장 "정확해야 하는 판단은 서버 코드에서 검사")
+설계 원칙: 정확해야 하는 판단은 서버 코드에서 검사한다
   - 측정값 비교·판정·남은 일수 계산은 모두 이 파일의 코드가 한다. 모델은 판정을 바꿀 수 없다.
   - 기준값은 THRESHOLDS 한곳에 모은다. 출시 기준 문서(data/xr_release_guide.txt)의 조항 번호를 함께 기록한다.
   - 검사 결과는 REPORTS에 쌓이고, 그래프의 verify 노드가 get_check_report로 직접 확인한다(진실의 원천).
@@ -48,9 +48,9 @@ THRESHOLDS = {
             "androidxr": {"max_frame_ms": 13.8, "clause": "2.2", "source": "Android XR 기본 품질 기준 Performance"}},
     "1.2": {"quest": {"max_test_crashes": 0, "clause": "2.3", "source": "Meta VRC.Quest.Functional.1·4 (필수)"},
             "androidxr": {"max_crash_pct": 1.0, "min_anr_free_pct": 99.5, "clause": "2.4", "source": "Android XR 기본 품질 기준 Crash rate·ANR"}},
-    "2.1": {"quest": {"max_flash_per_sec": 3.0, "inclusive": True, "clause": "3.1", "source": "W3C WCAG 2.3.1 (수업 공통 규칙)"},
+    "2.1": {"quest": {"max_flash_per_sec": 3.0, "inclusive": True, "clause": "3.1", "source": "W3C WCAG 2.3.1 (공통 규칙)"},
             "androidxr": {"max_flash_per_sec": 3.0, "inclusive": False, "clause": "3.1", "source": "Android XR 기본 품질 기준 Strobing"}},
-    "2.2": {"quest": {"clause": "3.2", "source": "수업 공통 규칙 (점멸 전 경고)"},
+    "2.2": {"quest": {"clause": "3.2", "source": "자체 공통 규칙 (점멸 전 경고)"},
             "androidxr": {"clause": "3.2", "source": "Android XR 기본 품질 기준 Strobing (경고 표시)"}},
     "3.1": {"quest": {"verdict_if_rotation": "WARN", "clause": "4.2", "source": "직접 항목 없음 → 권장 수준"},
             "androidxr": {"verdict_if_rotation": "FAIL", "clause": "4.1", "source": "Android XR 기본 품질 기준 Avoiding motion sickness"}},

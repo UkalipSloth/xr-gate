@@ -35,7 +35,7 @@ S = dict(
     ref=("29", "0", "40"),                             # 내어쓰기
     link=("39", "0", "50"),
 )
-DRAFT_VER = "v3"
+DRAFT_VER = "v4"
 # 표: 논문에서 흔히 쓰는 3선 표(위·아래 굵은 선, 머리 아래 선, 세로선 없음). borderFill 24~27은 header.xml에 새로 추가
 BF_NEW = {
     "24": ("0.4 mm", "#000000", "0.12 mm", "#000000", "#E8E8E8"),   # 머리 행: 위 굵게, 아래 보통, 회색 바탕
@@ -45,7 +45,7 @@ BF_NEW = {
 }
 CELL_HEAD = dict(bf="24", para="22", style="20", char="38")   # 가운데, 돋움 8.5 bold
 CELL_BODY = dict(bf="26", para="6", style="13", char="22")    # 왼쪽, 돋움 8pt
-CELL_BODY_C = dict(CELL_BODY, para="22", style="20")          # 짧은 값만 있는 열은 가운데
+CELL_BODY_C = dict(CELL_BODY, para="22", style="20")          # 본문 칸도 모두 가운데 (정렬 통일)
 
 TITLE_KR = "출시 마감 불안을 고려하는 멀티플랫폼 XR 출시 기준 사전검수 인지감성 멀티 에이전트"
 TITLE_EN = ("A Cognitive-Affective Multi-Agent System for Pre-Release Checks of Multi-Platform XR Apps "
@@ -163,7 +163,7 @@ def table(rows):
                      vertOffset="0", horzOffset="0")
     etree.SubElement(tbl, q("outMargin"), left="0", right="0", top="0", bottom="0")
     etree.SubElement(tbl, q("inMargin"), left="340", right="340", top="170", bottom="170")
-    center = [max(len(r[j]) for r in rows[1:]) <= 12 for j in range(len(widths))]   # 열 단위로 정렬을 맞춤
+    center = [True] * len(widths)   # 모든 칸 가운데 정렬로 통일 (v6)
     for i, row in enumerate(rows):
         tr = etree.SubElement(tbl, q("tr"))
         last = i == len(rows) - 1
@@ -229,8 +229,9 @@ class Pictures:
         return p
 
 
-FIG_FILES = {1: "fig1_langgraph.png", 2: "fig2_approval_handoff.png", 3: "fig3_emotion_pair.png", 4: "fig4_experiment_b.png"}
-FIG_MAX_H = {1: 17000, 2: 9000, 3: 12500, 4: 16000}
+FIG_FILES = {1: "v2/fig_graph.png", 2: "v2/fig_style.png", 3: "v2/fig_value.png", 4: "fig2_approval_handoff.png",
+             5: "fig3_emotion_pair.png", 6: "v2/fig_compare.png"}
+FIG_MAX_H = {1: 21000, 2: 16000, 3: 13000, 4: 9000, 5: 12500, 6: 21000}
 
 
 # ---------------- 초안 읽기 ----------------

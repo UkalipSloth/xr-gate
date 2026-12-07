@@ -1,4 +1,4 @@
-"""XR-Gate 문서 검색 (9장 rag_tools.py 수정): 출시 기준 안내서를 조항 단위로 나눠 검색. 8장 policy_rag.py와 같은 RAG 구조."""
+"""XR-Gate 문서 검색 : 출시 기준 안내서를 조항 단위로 나눠 검색."""
 from functools import lru_cache
 from pathlib import Path
 import re
@@ -45,7 +45,7 @@ def build_store():
             else TextLoader(path, encoding="utf-8").load())
     if not docs or not any(d.page_content.strip() for d in docs):
         raise ValueError("문서 내용이 비어 있음. PDF 페이지 수·텍스트를 확인하세요.")
-    chunks = split_articles(docs)  # 9장에서는 완전한 조항을 유지. 5장 크기 실험과 구분
+    chunks = split_articles(docs)  # 글자 수가 아니라 조항 단위로 나눠 기준값과 예외가 갈라지지 않게 함
     return InMemoryVectorStore.from_documents(
         chunks, embedding=GoogleGenerativeAIEmbeddings(model=config.EMBED_MODEL)
     )

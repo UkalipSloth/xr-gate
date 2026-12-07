@@ -1,5 +1,5 @@
 {
-  "_설명": "XR-Gate 가상 빌드 DB (수업용 가상 데이터, 실제 빌드 측정값 아님). 측정값이 null이면 자료 없음(NEED_EVIDENCE). 데모 T03-2: XR-002의 avg_fps 65→75, frame_time_ms 15.4→13.3으로 바꾼 뒤 다시 실행.",
+  "_설명": "XR-Gate 가상 빌드 DB (실험용 가상 데이터, 실제 빌드 측정값 아님). 측정값이 null이면 자료 없음(NEED_EVIDENCE). 데모 T03-2: XR-002의 avg_fps 65→75, frame_time_ms 15.4→13.3으로 바꾼 뒤 다시 실행.",
   "today": "2026-12-01",
   "session_developer": "DEV01",
   "builds": {
